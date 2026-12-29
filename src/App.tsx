@@ -11,7 +11,8 @@ import { MODELS, install, installedFiles, isInstalled, uninstall } from "./engin
 import { addSummary, deleteMeeting, editSegment, getMeeting, listMeetings, segmentsOf, storageEstimate, summariesOf, updateMeeting, type Meeting, type Segment, type Summary } from "./store/db";
 import { exportFile, summaryMarkdown, SOURCE_LABEL, type Format } from "./export/formats";
 import { extractTerms, summarize } from "./context/summary";
-import { searchContext, type ContextResult } from "./context/search";
+import type { ContextResult } from "./context/search";
+import { chooseSearcher } from "./context/searcher";
 import { Archive } from "./archive";
 import { FeltKitProvider } from "@feltdb/feltkit/react";
 import type { FeltKitClient } from "./host";
@@ -310,13 +311,13 @@ function MeetingView({ id, settings, instance, onError }: { id: string; settings
         {passage ? <PassageActions passage={passage} settings={settings} instance={instance} onClose={() => setPassage(null)} onDone={(a) => { setResearch((r) => [a, ...r.filter((x) => x.id !== a.id)]); setPassage(null); }} onError={onError} /> : null}
       </section>
       <ResearchPanel artifacts={research} />
-      <ContextPanel meeting={meeting} segments={segments} summaries={summaries} settings={settings} onSaved={reload} onError={onError} onExport={(s) => download(`${meeting.title.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-") || "meeting"}-summary.md`, "text/markdown", summaryMarkdown(s))} onExportWith={() => exp("md", true)} />
+      <ContextPanel meeting={meeting} segments={segments} summaries={summaries} settings={settings} instance={instance} onSaved={reload} onError={onError} onExport={(s) => download(`${meeting.title.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-") || "meeting"}-summary.md`, "text/markdown", summaryMarkdown(s))} onExportWith={() => exp("md", true)} />
       {instance ? <FeltKitProvider client={instance}><Archive meeting={meeting} segments={segments} summaries={summaries} onError={onError} /></FeltKitProvider> : null}
     </>
   );
 }
 
-function ContextPanel({ meeting, segments, summaries, settings, onSaved, onError, onExport, onExportWith }: { meeting: Meeting; segments: Segment[]; summaries: Summary[]; settings: UserSettings; onSaved: () => Promise<void>; onError: (e: string) => void; onExport: (s: Summary) => void; onExportWith: () => void }) {
+function ContextPanel({ meeting, segments, summaries, settings, instance, onSaved, onError, onExport, onExportWith }: { instance: FeltKitClient | null; meeting: Meeting; segments: Segment[]; summaries: Summary[]; settings: UserSettings; onSaved: () => Promise<void>; onError: (e: string) => void; onExport: (s: Summary) => void; onExportWith: () => void }) {
   const terms = useMemo(() => extractTerms(segments, 6), [segments]);
   const [q, setQ] = useState("");
   const [results, setResults] = useState<ContextResult[] | null>(null);
@@ -324,19 +325,18 @@ function ContextPanel({ meeting, segments, summaries, settings, onSaved, onError
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   useEffect(() => { setQ(terms.slice(0, 4).map((t) => t.term).join(" ")); }, [terms]);
-  const [searchKeySaved, setSearchKeySaved] = useState(false);
-  useEffect(() => { void secretStatus("search").then((st) => setSearchKeySaved(st.saved)); }, []);
-  const searchOn = settings.searchEnabled && settings.searchBase && searchKeySaved;
+  // Context search goes where Search this goes (context/searcher.ts): the instance, or your own installation.
+  const searchOn = Boolean(instance) || settings.searchEnabled;
   const latest = summaries[0];
   return (
     <section className="card" data-testid="context">
       <h2>Context and summary</h2>
       {searchOn ? (
         <>
-          <p className="small muted">Search your AppPort Search installation ({settings.searchBase}) for related material. Only the query below is sent.</p>
+          <p className="small muted">Search AppPort Search ({settings.searchEnabled ? settings.searchBase : "through your FeltKit instance"}) for related material. Only the query below is sent.</p>
           <div className="row">
             <input type="text" className="grow" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search query" />
-            <button className="btn" disabled={busy || !q.trim()} onClick={async () => { setBusy(true); try { const r = await useSecret("search", settings.searchBase, (apiKey) => searchContext({ baseUrl: settings.searchBase, apiKey }, q.trim())); setResults(r.results); setNotice(r.notice); setPicked(new Set()); } catch (e) { onError((e as Error).message); } finally { setBusy(false); } }}>Search</button>
+            <button className="btn" disabled={busy || !q.trim()} onClick={async () => { setBusy(true); try { const choice = await chooseSearcher(settings, instance); if (!choice.ok) throw new Error(choice.reason); const r = await choice.searcher.search(q.trim()); setResults(r.results); setNotice(r.notice); setPicked(new Set()); } catch (e) { onError((e as Error).message); } finally { setBusy(false); } }}>Search</button>
           </div>
           {notice ? <p className="small muted">{notice}</p> : null}
           {results ? (
@@ -393,8 +393,8 @@ function SettingsView({ settings, update, onError, instance }: { settings: UserS
       </section>
       <section className="card">
         <h2>Context (optional)</h2>
-        <p className="small muted">AppPort Search is a search service you run yourself. When on, a meeting's page can search it for related documents and resources; nothing is sent unless you press Search.</p>
-        {field("Use AppPort Search", <input type="checkbox" checked={settings.searchEnabled} onChange={(e) => void update({ searchEnabled: e.target.checked })} />)}
+        <p className="small muted">Search this and context search go through your FeltKit instance, which has its own AppPort Search access: nothing to enter here. Only if you run your own AppPort Search installation, turn this on and give its address and a read-only browser key for this extension.</p>
+        {field("Use my own installation", <input type="checkbox" checked={settings.searchEnabled} onChange={(e) => void update({ searchEnabled: e.target.checked })} />)}
         {field("Address", <input type="url" className="grow" placeholder="http://127.0.0.1:8787" value={settings.searchBase} onChange={(e) => void update({ searchBase: e.target.value.trim().replace(/\/+$/, "") })} />)}
         <SecretField service="search" label="API key" placeholder="app_live_…" destination={settings.searchBase} />
         <p className="small muted">Use a read-only browser key issued for this extension's origin ({location.origin}).</p>
@@ -548,13 +548,14 @@ function PassageActions({ passage, settings, instance, onDone, onError, onClose 
   const [need, setNeed] = useState<{ action: "search" | "eve"; text: string; fix: { label: string; run: () => void } } | null>(null);
   const eve = useEveReadiness(instance, settings);
   const input = { ...passage, ...(instructions.trim() ? { instructions: instructions.trim() } : {}) };
-  const searchReady = settings.searchEnabled && Boolean(settings.searchBase);
   const search = async () => {
-    if (!searchReady || !(await secretStatus("search")).saved) {
-      return setNeed({ action: "search", text: "Search this needs an AppPort Search installation: turn it on in Settings → Context, with its address and a key for this extension.", fix: { label: "Open Settings", run: () => go("#/settings") } });
-    }
-    setNeed(null); setBusy("search");
-    try { onDone(await searchThis(input, settings.searchBase)); } catch (e) { onError((e as Error).message); } finally { setBusy(null); }
+    setBusy("search");
+    try {
+      const choice = await chooseSearcher(settings, instance);
+      if (!choice.ok) return setNeed({ action: "search", text: choice.reason, fix: choice.fix === "pair" ? { label: instance ? "Pair" : "Connect an instance", run: openExtensionOptions } : { label: "Open Settings", run: () => go("#/settings") } });
+      setNeed(null);
+      onDone(await searchThis(input, choice.searcher));
+    } catch (e) { onError((e as Error).message); } finally { setBusy(null); }
   };
   const ask = async () => {
     if (!eve.ready) {
@@ -570,7 +571,7 @@ function PassageActions({ passage, settings, instance, onDone, onError, onClose 
       <input type="text" className="grow" style={{ width: "100%", margin: "6px 0" }} placeholder="Instructions (optional): “prioritize official documentation”" value={instructions} onChange={(e) => setInstructions(e.target.value)} aria-label="Instructions" />
       <div className="row">
         <button className="btn" data-testid="search-this" disabled={busy !== null} title="AppPort Search, no model" onClick={() => void search()}>{busy === "search" ? "Searching…" : "Search this"}</button>
-        <span className="small muted">Finds sources with AppPort Search. No model.</span>
+        <span className="small muted">Finds sources with AppPort Search, through your FeltKit instance. No model.</span>
       </div>
       <div className="row" style={{ marginTop: 6 }}>
         <button className="btn" data-testid="ask-eve" disabled={busy !== null} title={eve.reason} onClick={() => void ask()}>{busy === "eve" ? "EVE is investigating…" : "Ask EVE about this"}</button>
