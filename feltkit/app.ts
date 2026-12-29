@@ -16,8 +16,27 @@ export const app = feltkit({
   name: "felt-transcribe",
   description: "Local-first meeting transcription: meetings, transcripts, summaries and research, kept by whoever runs it.",
   roles: {
-    member: ["transcripts.*"],
+    // People may ask the research agent (on an instance that runs it) to investigate a passage they send it.
+    member: ["transcripts.*", "research.*", "feltkit.agent.read", "feltkit.agent.write", "feltkit.workers.write"],
     viewer: ["transcripts.read"],
+    // The research agent's worker: it searches and reports its answer, nothing else. It never reads transcripts:
+    // what it knows of a meeting is the passage the person sent.
+    researcher: ["research.search", "research.answer", "feltkit.agent.write"],
+  },
+  /**
+   * "Ask EVE about this": an EVE agent (agent/) the instance runs, optional and replaceable. It works through two
+   * capabilities (feltkit/research.ts): AppPort Search, and its answer. Its model is the one the person lends for
+   * the session from the extension, with their own key, which never enters the agent (sessionModels).
+   * Neither the extension nor an AppBoundry artifact runs it.
+   */
+  eve: {
+    research: {
+      displayName: "EVE research",
+      roles: ["researcher"],
+      capabilities: ["research.search", "research.answer"],
+      sessionModels: { providers: ["anthropic"] },
+      sessions: "owner",
+    },
   },
   auth: { accounts: { roles: ["member"] } },
   dev: {

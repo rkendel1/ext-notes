@@ -15,7 +15,8 @@ import { searchContext, type ContextResult } from "./context/search";
 import { Archive } from "./archive";
 import { FeltKitProvider } from "@feltdb/feltkit/react";
 import type { FeltKitClient } from "./host";
-import { removeSecret, saveSecret, secretStatus, useSecret } from "./ai/keystore";
+import { allowDestination, removeSecret, saveSecret, secretStatus, useSecret } from "./ai/keystore";
+import { askEve } from "./research/ask-eve";
 import { PROVIDERS, keyService, modelsFor, providerById, type ModelChoice } from "./ai/providers";
 import { passageFromSelection } from "./research/passage";
 import { searchThis } from "./research/search-this";
@@ -93,7 +94,7 @@ export function App({ instance }: { instance: FeltKitClient | null }) {
       {view.name === "record" ? <RecordView settings={settings} update={update} state={state} onError={setError} /> : null}
       {view.name === "library" ? <Library /> : null}
       {view.name === "meeting" ? <MeetingView id={view.id} settings={settings} instance={instance} onError={setError} /> : null}
-      {view.name === "settings" ? <SettingsView settings={settings} update={update} onError={setError} /> : null}
+      {view.name === "settings" ? <SettingsView settings={settings} update={update} onError={setError} instance={instance} /> : null}
     </div>
   );
 }
@@ -293,7 +294,7 @@ function MeetingView({ id, settings, instance, onError }: { id: string; settings
           {segments.map((s) => <SegmentRow key={s.id} s={s} onEdit={(sid, text) => void editSegment(sid, text).then((n) => setSegments((all) => all.map((x) => (x.id === sid ? n : x)))).catch((e) => onError(e.message))} />)}
         </div>
         {!segments.length ? <p className="muted">Nothing was transcribed.</p> : null}
-        {passage ? <PassageActions passage={passage} settings={settings} onDone={(a) => { setResearch((r) => [a, ...r.filter((x) => x.id !== a.id)]); setPassage(null); }} onError={onError} /> : null}
+        {passage ? <PassageActions passage={passage} settings={settings} instance={instance} onDone={(a) => { setResearch((r) => [a, ...r.filter((x) => x.id !== a.id)]); setPassage(null); }} onError={onError} /> : null}
       </section>
       <ResearchPanel artifacts={research} />
       <ContextPanel meeting={meeting} segments={segments} summaries={summaries} settings={settings} onSaved={reload} onError={onError} onExport={(s) => download(`${meeting.title.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-") || "meeting"}-summary.md`, "text/markdown", summaryMarkdown(s))} onExportWith={() => exp("md", true)} />
@@ -359,7 +360,7 @@ function ContextPanel({ meeting, segments, summaries, settings, onSaved, onError
   );
 }
 
-function SettingsView({ settings, update, onError }: { settings: UserSettings; update: (p: Partial<UserSettings>) => Promise<void>; onError: (e: string) => void }) {
+function SettingsView({ settings, update, onError, instance }: { settings: UserSettings; update: (p: Partial<UserSettings>) => Promise<void>; onError: (e: string) => void; instance: FeltKitClient | null }) {
   const [usage, setUsage] = useState<{ usage: number; quota: number; persisted: boolean } | null>(null);
   const [files, setFiles] = useState<string>("");
   const [mic, setMic] = useState<string>("");
@@ -385,7 +386,7 @@ function SettingsView({ settings, update, onError }: { settings: UserSettings; u
         <SecretField service="search" label="API key" placeholder="app_live_…" destination={settings.searchBase} />
         <p className="small muted">Use a read-only browser key issued for this extension's origin ({location.origin}).</p>
       </section>
-      <ModelSettings settings={settings} update={update} onError={onError} />
+      <ModelSettings settings={settings} update={update} onError={onError} instance={instance} />
       <section className="card">
         <h2>Your data</h2>
         {field("Keep meetings for (days, 0 = until deleted)", <input type="number" min={0} value={settings.retentionDays} onChange={(e) => void update({ retentionDays: Math.max(0, Number(e.target.value) || 0) })} />)}
@@ -414,7 +415,7 @@ function AllowMicrophone() {
  * sent are shown; it can be replaced or removed. A key is saved only once its destination is known.
  */
 function SecretField({ service, label, placeholder, destination, onChange }: { service: string; label: string; placeholder: string; destination: string; onChange?: (saved: boolean) => void }) {
-  const [status, setStatus] = useState<{ saved: boolean; hint?: string; savedAt?: number; origin?: string } | null>(null);
+  const [status, setStatus] = useState<{ saved: boolean; hint?: string; savedAt?: number; origin?: string; also?: string[] } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [value, setValue] = useState("");
   const [editing, setEditing] = useState(false);
@@ -427,7 +428,7 @@ function SecretField({ service, label, placeholder, destination, onChange }: { s
       {status.saved && !editing ? (
         <>
           <span className="pill">Saved ••••{status.hint}</span>
-          {status.origin ? <span className="small muted">sent only to {status.origin}</span> : null}
+          {status.origin ? <span className="small muted">sent only to {[status.origin, ...(status.also ?? [])].join(" and ")}</span> : null}
           <button className="btn" onClick={() => setEditing(true)}>Replace</button>
           <button className="btn danger" onClick={() => void removeSecret(service).then(refresh)}>Remove</button>
         </>
@@ -444,9 +445,12 @@ function SecretField({ service, label, placeholder, destination, onChange }: { s
 }
 
 /** The research agent's model: a provider, the person's key for it (kept in this extension), and one of its models. */
-function ModelSettings({ settings, update, onError }: { settings: UserSettings; update: (p: Partial<UserSettings>) => Promise<void>; onError: (e: string) => void }) {
+function ModelSettings({ settings, update, onError, instance }: { settings: UserSettings; update: (p: Partial<UserSettings>) => Promise<void>; onError: (e: string) => void; instance: FeltKitClient | null }) {
   const provider = providerById(settings.modelProvider);
   const [keySaved, setKeySaved] = useState(false);
+  const instanceOrigin = instance ? new URL(instance.url).origin : null;
+  const [lent, setLent] = useState(false);
+  useEffect(() => { void secretStatus(keyService(provider.id)).then((st) => setLent(Boolean(instanceOrigin && (st.also ?? []).includes(instanceOrigin)))); }, [provider.id, instanceOrigin, keySaved]);
   const [models, setModels] = useState<ModelChoice[] | null>(null);
   const [loading, setLoading] = useState(false);
   const load = useCallback(async () => {
@@ -472,19 +476,62 @@ function ModelSettings({ settings, update, onError }: { settings: UserSettings; 
         </select>
       </label>
       <SecretField service={keyService(provider.id)} label="API key" placeholder={provider.keyHint} destination={provider.origin} onChange={onKey} />
+      {instanceOrigin && keySaved ? (
+        <label className="row" style={{ marginBottom: 6 }} data-testid="lend-key">
+          <input type="checkbox" checked={lent} onChange={(e) => { const on = e.target.checked; setLent(on); void allowDestination(keyService(provider.id), instanceOrigin, on).catch((err) => { setLent(!on); onError((err as Error).message); }); }} />
+          <span className="small">Also send this key to {instanceOrigin} for “Ask EVE” sessions. The instance keeps it in memory for one session and never gives it to the agent.</span>
+        </label>
+      ) : null}
       <label className="row"><span style={{ minWidth: 150 }}>Model</span>
-        <select value={settings.modelId} disabled={!models?.length} onChange={(e) => void update({ modelId: e.target.value })} aria-label="Model">
-          {!models ? <option value="">{keySaved ? (loading ? "Loading models…" : "No models") : "Save a key to list models"}</option> : models.map((m) => <option key={m.id} value={m.id}>{m.label} ({m.id})</option>)}
-        </select>
+        {keySaved && !loading && !models ? (
+          // The provider did not list models (offline, or the key may not list them): the person names one.
+          <input type="text" className="grow" placeholder={provider.preferred} defaultValue={settings.modelId} aria-label="Model id" onBlur={(e) => void update({ modelId: e.target.value.trim() })} />
+        ) : (
+          <select value={settings.modelId} disabled={!models?.length} onChange={(e) => void update({ modelId: e.target.value })} aria-label="Model">
+            {!models ? <option value="">{keySaved ? (loading ? "Loading models…" : "No models") : "Save a key to list models"}</option> : models.map((m) => <option key={m.id} value={m.id}>{m.label} ({m.id})</option>)}
+          </select>
+        )}
       </label>
     </section>
   );
 }
 
 /** The two actions on a selected passage. Same input; different contracts. */
-function PassageActions({ passage, settings, onDone, onError }: { passage: PassageInput; settings: UserSettings; onDone: (a: ResearchArtifact) => void; onError: (e: string) => void }) {
+/**
+ * Whether "Ask EVE about this" can run now, and if not, why (each reason says what to do). Checked when a passage is
+ * selected: the instance (connected and reachable), the person signed in there, a model chosen, and the key allowed
+ * to go to that instance.
+ */
+function useEveReadiness(instance: FeltKitClient | null, settings: UserSettings): { ready: boolean; reason: string } {
+  const [state, setState] = useState<{ ready: boolean; reason: string }>({ ready: false, reason: "Checking…" });
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const set = (ready: boolean, reason: string) => { if (live) setState({ ready, reason }); };
+      if (!instance) return set(false, "Connect a FeltKit instance that runs the research agent (Settings).");
+      if (!settings.modelId) return set(false, "Choose a model in Settings → AI model.");
+      const key = await secretStatus(keyService(settings.modelProvider));
+      if (!key.saved) return set(false, "Save your model key in Settings → AI model.");
+      if (!(key.also ?? []).includes(new URL(instance.url).origin)) return set(false, `Allow your model key to be lent to ${new URL(instance.url).origin} (Settings → AI model).`);
+      try {
+        const session = await instance.session();
+        if (!session.principal) return set(false, `Pair this extension with ${new URL(instance.url).origin} (Options → Pair with a session token).`);
+        const status = await instance.agent("research").status();
+        if (status.state !== "ready") return set(false, `The instance's research agent is ${status.state}.`);
+      } catch {
+        return set(false, `${new URL(instance.url).origin} is not reachable. Everything else here works without it.`);
+      }
+      set(true, `EVE on ${new URL(instance.url).origin} investigates with your model (${settings.modelId}), lent for this session.`);
+    })();
+    return () => { live = false; };
+  }, [instance, settings.modelId, settings.modelProvider]);
+  return state;
+}
+
+function PassageActions({ passage, settings, instance, onDone, onError }: { passage: PassageInput; settings: UserSettings; instance: FeltKitClient | null; onDone: (a: ResearchArtifact) => void; onError: (e: string) => void }) {
   const [instructions, setInstructions] = useState("");
   const [busy, setBusy] = useState(false);
+  const eve = useEveReadiness(instance, settings);
   const input = { ...passage, ...(instructions.trim() ? { instructions: instructions.trim() } : {}) };
   return (
     <div className="generated" style={{ marginTop: 10 }} data-testid="passage-actions">
@@ -493,6 +540,10 @@ function PassageActions({ passage, settings, onDone, onError }: { passage: Passa
       <div className="row">
         <button className="btn" data-testid="search-this" disabled={busy || !settings.searchEnabled} title={settings.searchEnabled ? "AppPort/Search, no model" : "Turn on AppPort Search in Settings"} onClick={async () => { setBusy(true); try { onDone(await searchThis(input, settings.searchBase)); } catch (e) { onError((e as Error).message); } finally { setBusy(false); } }}>Search this</button>
         <span className="small muted">Finds sources with AppPort/Search. No model. The transcript is not changed.</span>
+      </div>
+      <div className="row" style={{ marginTop: 6 }}>
+        <button className="btn" data-testid="ask-eve" disabled={busy || !eve.ready} title={eve.reason} onClick={async () => { setBusy(true); try { onDone(await askEve(instance!, input, settings)); } catch (e) { onError((e as Error).message); } finally { setBusy(false); } }}>{busy ? "EVE is investigating…" : "Ask EVE about this"}</button>
+        <span className="small muted" data-testid="ask-eve-status">{eve.reason} The transcript is not changed.</span>
       </div>
     </div>
   );
@@ -519,7 +570,8 @@ function ResearchPanel({ artifacts }: { artifacts: ResearchArtifact[] }) {
             <>
               {a.answer ? <div style={{ whiteSpace: "pre-wrap" }}>{a.answer}</div> : null}
               {a.uncertainties ? <div className="small"><b>Uncertain:</b> {a.uncertainties}</div> : null}
-              {a.citations.length ? <ol className="small">{a.citations.map((c) => <li key={c.sourceId}>{c.url ? <a href={c.url} target="_blank" rel="noreferrer">{c.title}</a> : c.title}{c.note ? ` — ${c.note}` : ""}</li>)}</ol> : null}
+              {a.citations.length ? <ol className="small" data-testid="citations">{a.citations.map((c) => <li key={c.sourceId}>{c.url ? <a href={c.url} target="_blank" rel="noreferrer">{c.title}</a> : c.title}{c.note ? ` — ${c.note}` : ""}</li>)}</ol> : null}
+              {a.searches.length ? <div className="small muted">EVE searched: {a.searches.map((q) => `“${q}”`).join(", ")} · on {a.instance}{a.sessionId ? ` · session ${a.sessionId}` : ""}</div> : null}
               {a.error ? <div className="notice error">{a.error}</div> : null}
             </>
           )}

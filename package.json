@@ -28,10 +28,12 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
+    "@appport/eve-world-feltdb": "0.3.0",
     "@appport/search": "^0.1.0",
     "@feltdb/feltkit": "file:vendor/feltdb-feltkit-0.6.15-local-host.tgz",
     "@huggingface/transformers": "^4.4.0",
     "@ricky0123/vad-web": "^0.0.31",
+    "eve": "npm:@appport/eve@2.2.0",
     "idb": "^8.0.3",
     "onnxruntime-web": "^1.31.1",
     "react": "19.3.1",

@@ -2,6 +2,7 @@
 /* eslint-disable */
 import { createApi } from "@feltdb/feltkit/client";
 import type * as app_module from "../app.js";
+import type * as investigate_module from "../investigate.js";
 import type * as meetings_module from "../meetings.js";
 import type * as own_module from "../own.js";
 import type * as preferences_module from "../preferences.js";
@@ -10,4 +11,4 @@ import type * as segments_module from "../segments.js";
 import type * as summaries_module from "../summaries.js";
 
 /** Typed references to every query and mutation. Type-only imports: no backend code reaches the browser. */
-export const api = createApi<{ "app": typeof app_module; "meetings": typeof meetings_module; "own": typeof own_module; "preferences": typeof preferences_module; "research": typeof research_module; "segments": typeof segments_module; "summaries": typeof summaries_module }>();
+export const api = createApi<{ "app": typeof app_module; "investigate": typeof investigate_module; "meetings": typeof meetings_module; "own": typeof own_module; "preferences": typeof preferences_module; "research": typeof research_module; "segments": typeof segments_module; "summaries": typeof summaries_module }>();

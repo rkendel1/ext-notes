@@ -47,9 +47,25 @@ export async function useSecret<T>(service: string, destination: string, use: (k
 }
 
 /** What the settings screen may show: that a key is saved, its last 4 characters, when, and where it goes. Never the key. */
-export async function secretStatus(service: string): Promise<{ saved: boolean; hint?: string; savedAt?: number; origin?: string }> {
+export async function secretStatus(service: string): Promise<{ saved: boolean; hint?: string; savedAt?: number; origin?: string; also?: string[] }> {
   const sealed = await localGet<Sealed | SealedV1 | null>(name(service), null);
-  return sealed ? { saved: true, hint: sealed.hint, savedAt: sealed.savedAt, ...("v" in sealed && sealed.origin ? { origin: sealed.origin } : {}) } : { saved: false };
+  return sealed ? { saved: true, hint: sealed.hint, savedAt: sealed.savedAt, ...("v" in sealed && sealed.origin ? { origin: sealed.origin } : {}), ...("v" in sealed && sealed.also?.length ? { also: sealed.also } : {}) } : { saved: false };
+}
+
+/**
+ * The person allows (or no longer allows) the key to be sent to one more destination as well as its own: their FeltKit
+ * instance, which lends it to an agent for a session. Sealed again with the new set; nothing else changes.
+ */
+export async function allowDestination(service: string, destination: string, allowed: boolean): Promise<void> {
+  const sealed = await localGet<Sealed | SealedV1 | null>(name(service), null);
+  if (!sealed || !("v" in sealed) || !sealed.origin) throw new Error("Save the key first.");
+  const wrapping = await wrappingKey();
+  const { key } = await open(wrapping, service, sealed, sealed.origin);
+  const target = new URL(destination).origin;
+  const also = new Set(sealed.also ?? []);
+  if (allowed) also.add(target);
+  else also.delete(target);
+  await localSet(name(service), await seal(wrapping, service, sealed.origin, key, sealed.savedAt, [...also]));
 }
 
 export async function removeSecret(service: string): Promise<void> {

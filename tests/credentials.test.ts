@@ -93,5 +93,21 @@ test("a Search server that echoes the key in its error: the message the app show
 
 test("the key store has no function that returns a key", async () => {
   const exported = Object.keys(await import("../src/ai/keystore.js")).sort();
-  assert.deepEqual(exported, ["removeSecret", "saveSecret", "secretStatus", "useSecret"]);
+  assert.deepEqual(exported, ["allowDestination", "removeSecret", "saveSecret", "secretStatus", "useSecret"]);
+});
+
+test("sealed: a second destination the person allowed (their instance) opens; storage cannot add one", async () => {
+  const w = await newWrappingKey();
+  const INSTANCE = "https://feltkit.example.org";
+  const single = await seal(w, "model.anthropic", "https://api.anthropic.com", KEY);
+  await assert.rejects(open(w, "model.anthropic", single, INSTANCE), CredentialRefused, "not allowed yet");
+  const both = await seal(w, "model.anthropic", "https://api.anthropic.com", KEY, 1, [INSTANCE]);
+  assert.deepEqual(both.also, [INSTANCE]);
+  assert.equal((await open(w, "model.anthropic", both, INSTANCE)).key, KEY);
+  assert.equal((await open(w, "model.anthropic", both, "https://api.anthropic.com")).key, KEY);
+  await assert.rejects(open(w, "model.anthropic", both, "https://evil.example.com"), CredentialRefused);
+  // Adding a destination by editing storage: the record no longer opens, for any destination.
+  const planted = { ...single, also: ["https://evil.example.com"] };
+  await assert.rejects(open(w, "model.anthropic", planted, "https://evil.example.com"), /could not be opened/);
+  await assert.rejects(open(w, "model.anthropic", planted, "https://api.anthropic.com"), /could not be opened/);
 });

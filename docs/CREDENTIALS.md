@@ -2,7 +2,7 @@
 
 Felt Transcribe needs no credential to work. Transcription, the library, local search and export run with none.
 Two optional features use a key the person brings: **AppPort Search** ("Search this", context for summaries) and a
-**model provider** (Anthropic today: the model list in Settings, and "Ask EVE about this" from Step 4). This document
+**model provider** (Anthropic today: the model list in Settings, and "Ask EVE about this"). This document
 says what protects those keys, against whom, and what does not. Each claim names the test or probe that shows it;
 anything not yet shown is listed as such.
 
@@ -11,7 +11,7 @@ anything not yet shown is listed as such.
 | Asset | Where it lives | Who should ever see it |
 |---|---|---|
 | AppPort Search key (a browser key the installation issued for this extension's origin) | This browser's IndexedDB `felt-transcribe`, store `settings`, sealed | This browser, and the Search installation it was saved for |
-| Model provider key (`sk-ant-…`) | Same, sealed | This browser, and `https://api.anthropic.com` (and, from Step 4, the person's own FeltKit instance, for one session) |
+| Model provider key (`sk-ant-…`) | Same, sealed | This browser, `https://api.anthropic.com`, and the person's own FeltKit instance if they allow it (lent for one session, never to the agent) |
 | FeltKit instance session (when the person connects one) | `chrome.storage` (FeltKit's extension host) | This browser, and that instance |
 
 Transcripts are not credentials but are sensitive: their privacy (local by default, no audio stored, nothing uploaded unless the person archives) is documented separately and is not part of this document. Keys are **not application
@@ -28,12 +28,14 @@ data**: no application function receives one, and no FeltDB record, export or ar
  └────────────────────────────────────────────────────────────────────────────────────────────────────┘
    web pages: no content script, no access          other extensions: no access
    AppPort Search · model provider: receive their own key, by design
-   FeltKit instance (optional): receives transcripts the person archives; from Step 4, a model key for one session
+   FeltKit instance (optional): receives transcripts the person archives, the passages they ask EVE about, and a model key lent for one session
 ```
 
 Everything inside the extension's origin is one trust domain. The browser does not separate the side panel's code
 from the key store. The compiled application is the exception: it runs in a WebAssembly guest that can only answer
-the host's calls (tests/artifact.test.ts asserts its manifest grants no network, no services and no filesystem).
+the host's calls (tests/artifact.test.ts asserts it imports nothing and has no services and no filesystem; its one
+declared network destination, the instance's AppPort Search for the research agent, is the host's to grant with a
+credential the host holds, and the extension grants nothing: a search from the extension's application is refused).
 
 ## Adversaries, and what holds
 
@@ -87,8 +89,9 @@ What limits the damage is outside the extension:
   `claude/extension-origin-keys`). That stops use from web pages, but not from a non-browser client, which can send
   any `Origin` it likes: a stolen Search key must be revoked at the installation.
 
-**The compiled application.** Its backend functions run as a guest that imports nothing and has no network, no
-services and no filesystem. The host gives it only the application's own data. Keys never pass through its functions.
+**The compiled application.** Its backend functions run as a guest that imports nothing and has no services and no
+filesystem; its one network destination is granted by the host (on an instance: the operator's Search key; in the
+extension: never). The host gives it only the application's own data. Keys never pass through its functions.
 *Holds.* Shown by:
 - `tests/artifact.test.ts`: the manifest's grants;
 - the e2e: after a full workflow, including a refused search whose error is stored, no part of the key is in any of
@@ -121,37 +124,44 @@ services and no filesystem. The host gives it only the application's own data. K
 Not covered yet: the offscreen document's and the service worker's console (neither uses a key), and crash reports
 (the extension sends none; Chromium's own crash reporting is the browser's).
 
-## Session-only secrets for "Ask EVE about this" (Step 4)
+## Session-only secrets for "Ask EVE about this"
 
-EVE stays on the person's FeltKit instance (an `@appport/eve` agent on `@appport/eve-world-feltdb`). The model key
-stays in the extension and is lent to the instance for one EVE session. The instance's own model key, if it has one,
-is never used in its place.
+EVE stays on the person's FeltKit instance (an `@appport/eve` agent on `@appport/eve-world-feltdb`, `agent/`). The
+model key stays in the extension and is lent to the instance for one EVE session. The instance's own model key, if it
+has one, is never used in its place.
 
-Design constraint, from how FeltKit hosts EVE: EVE persists its sessions in FeltDB through the world, including
-messages, workflow inputs and step outputs. So the key must never be a message, a workflow argument or a step's
-return value. Any of those would be persisted by design.
+The design constraint: EVE persists its sessions in FeltDB through the world, including messages, workflow inputs,
+step outputs and memoized values. So the key must never be any of those. It isn't, because **the key never enters
+the agent's process at all** (FeltKit `sessionModels`, packages/sdk/docs/SESSION-MODELS.md):
 
-Intended handling, to be built and then proven in Step 4:
-1. **Transport.** The extension sends the key to the instance over HTTPS, with the request that starts or continues
-   the session. It travels in a request header that FeltKit consumes and does not forward, never in the message body.
-2. **Custody.** FeltKit keeps it only in process memory, keyed by (person, workspace, EVE session), with a short
-   lifetime. It is dropped when the session ends, expires or the process restarts.
-3. **Use.** At model-call time the agent's model function asks FeltKit's loopback bridge for the session's key. The
-   bridge is reachable only with the agent process's own key. The model function builds the provider client in
-   memory; nothing it returns contains the key.
-4. **Absence.** After a restart, or once the key has expired, the session's next model call fails with "the key for
-   this session is gone: ask again from the extension". It never falls back to another key.
-5. **Redaction.** Every error FeltKit or the agent reports for that session is redacted with the session's key.
+1. **Consent.** The person allows the key to go to their instance (Settings → AI model, "Also send this key to …").
+   That destination is sealed into the key's record like its own. Without it, the extension refuses before decrypting.
+2. **Transport.** The extension creates the session, then sends the message with the key in `X-FeltKit-Model-Key`,
+   over the connection to the instance. FeltKit reads the header and never forwards it to the agent.
+3. **Custody.** The instance keeps the key in process memory only, for that session (30 minutes without use at most).
+4. **Use.** The agent's provider client is pointed at FeltKit's bridge and presents the agent's own service key.
+   FeltKit checks the session and its grant, calls the provider with the person's key, and strips the key from the
+   answer.
+5. **Absence.** No key lent, expired, or the instance restarted: the agent's model call is refused. Nothing falls back
+   to another key.
 
-Proof obligation (not an architectural intention): one run with a canary key through a complete Ask-EVE session,
-including a provider error that echoes the key. Then scan for the canary, raw and encoded:
-- the EVE world's FeltDB (every record and payload);
-- the instance's FeltDB, including FeltKit's activity, audit, invocations and EVE sessions;
-- FeltKit's and the agent process's stdout and stderr, and HTTP access logs;
-- every HTTP response and error body the extension received.
-
-The run passes only if the canary is found nowhere. A second run restarts the instance mid-session and must get the
-refusal of item 4.
+Evidence, with canary keys:
+- `packages/sdk/test/eve-session-models.test.ts` (FeltKit): the server's side, against a hostile provider; a mutation
+  that forwards the header to the agent fails it.
+- `tests/hosts/eve-canary.mjs`, against **real EVE** on `feltkit dev`, writing `tests/evidence/eve-canary.json`:
+  - EVE searched, answered and cited two retrieved sources.
+  - The provider's echo of the key reached EVE's reply as `[redacted]`.
+  - A session with no key lent failed with `MODEL_NOT_LENT`, and the provider got no call.
+  - After a restart, the old session's next message failed the same way.
+  - The canary, raw or encoded, was found in none of these: the instance's state files (EVE's World included, about
+    100 files), the server and agent logs, the responses, the environment and command line of the agent's processes
+    (`eve start` and its server).
+  - The provider received it in every request, and never any other key. A positive control confirms the scanner
+    finds the canary where it is.
+- `tests/e2e/extension.e2e.mjs`, phase 3 (the real side panel):
+  - The model key went only to the instance.
+  - It is in no extension storage and no console message.
+  - None of the instance's state files or its log hold it.
 
 ## Not done, and why
 

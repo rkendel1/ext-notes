@@ -1,0 +1,82 @@
+{
+  "research.answer": {
+    "capability": "research.answer",
+    "tool": "research_answer",
+    "description": "Report your answer about the passage: the answer with its reasoning, what remains uncertain, and the sources you cite (each by the id search returned). Call it once, at the end.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "answer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000
+        },
+        "uncertainties": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "citations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sourceId": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "title": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "url": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 1000
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "sourceId",
+              "title"
+            ]
+          },
+          "maxItems": 30
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "answer",
+        "citations"
+      ]
+    },
+    "approval": "none"
+  },
+  "research.search": {
+    "capability": "research.search",
+    "tool": "research_search",
+    "description": "Search AppPort Search for sources, documentation, references and evidence about a question. Returns results with ids, titles, links and descriptions; cite them by id.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "q": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "q"
+      ]
+    },
+    "approval": "none"
+  }
+}

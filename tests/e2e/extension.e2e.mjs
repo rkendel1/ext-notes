@@ -22,7 +22,7 @@
 import { createRequire } from "node:module";
 import http from "node:http";
 import { spawn, execFileSync } from "node:child_process";
-import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { createReadStream, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
@@ -44,8 +44,11 @@ let phase1 = null; // what phase 1 recorded, to find again after the browser res
  * Where the Search key went (E2E_SEARCH_KEY), watched in the side panel of both phases: every request carrying it
  * (in a header or the body, as given or base64), every console message containing it, and every request's origin.
  */
-const keyTrail = { requestsWithKey: [], consoleWithKey: [], origins: new Set() };
-const carriesKey = (text) => { const k = process.env.E2E_SEARCH_KEY; return Boolean(k && text && (text.includes(k) || text.includes(Buffer.from(k).toString("base64")))); };
+const keyTrail = { requestsWithKey: [], consoleWithKey: [], origins: new Set(), model: { requests: [], console: 0 } };
+const holdsKey = (k, text) => Boolean(k && text && (text.includes(k) || text.includes(Buffer.from(k).toString("base64"))));
+const carriesKey = (text) => holdsKey(process.env.E2E_SEARCH_KEY, text);
+// Phase 3's model key: a canary, lent to the instance for an Ask EVE session.
+const MODEL_CANARY = `sk-ant-api03-E2ECANARY${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
 function watchKey(app) {
   app.on("request", async (r) => {
     let origin = "";
@@ -53,8 +56,9 @@ function watchKey(app) {
     keyTrail.origins.add(origin);
     const headers = await r.allHeaders().catch(() => ({}));
     if (carriesKey(JSON.stringify(headers)) || carriesKey(r.postData() ?? "")) keyTrail.requestsWithKey.push({ origin, method: r.method(), path: new URL(r.url()).pathname });
+    if (holdsKey(MODEL_CANARY, JSON.stringify(headers)) || holdsKey(MODEL_CANARY, r.postData() ?? "")) keyTrail.model.requests.push({ origin, method: r.method(), path: new URL(r.url()).pathname });
   });
-  app.on("console", (m) => { if (carriesKey(m.text())) keyTrail.consoleWithKey.push(m.type()); });
+  app.on("console", (m) => { if (carriesKey(m.text())) keyTrail.consoleWithKey.push(m.type()); if (holdsKey(MODEL_CANARY, m.text())) keyTrail.model.console += 1; });
 }
 
 /**
@@ -148,6 +152,15 @@ async function openApp(ctx, sw, meeting) {
   if (!app) throw new Error("the side panel did not open");
   app.on("download", () => undefined);
   const errors = [];
+  // Requests that failed, by origin: the person's instance is expected to be unreachable while it is not running.
+  errors.failed = [];
+  errors.failures = [];
+  app.on("requestfailed", (r) => {
+    const reason = r.failure()?.errorText ?? "";
+    errors.failures.push(`${reason} ${r.url().slice(0, 80)}`);
+    if (reason === "net::ERR_ABORTED") return; // cancelled by the page (a stream closed), not a network failure
+    try { errors.failed.push(new URL(r.url()).origin); } catch { /* not a URL */ }
+  });
   app.on("pageerror", (e) => { errors.push(e.message); if (process.env.E2E_DEBUG) log("pageerror:", e.stack); });
   app.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   app.on("worker", (w) => w.on("console", (m) => m.type() === "error" && log("worker:", m.text())));
@@ -155,6 +168,17 @@ async function openApp(ctx, sw, meeting) {
   watchKey(app);
   await app.waitForSelector("h1:has-text('Felt Transcribe')", { timeout: 20000 });
   return { app, errors };
+}
+
+/**
+ * The app's errors, except the browser's own report of a refused connection to the person's instance while it is not
+ * running (phases 1 and 2): allowed only when every request that failed was to that instance.
+ */
+const INSTANCE_ORIGIN = process.env.E2E_INSTANCE_PORT ? `http://127.0.0.1:${process.env.E2E_INSTANCE_PORT}` : null;
+function appErrors(errors, unreachable = INSTANCE_ORIGIN ? [INSTANCE_ORIGIN] : []) {
+  const network = errors.filter((e) => /^Failed to load resource: net::(ERR_CONNECTION_REFUSED|ERR_NAME_NOT_RESOLVED)$/.test(e));
+  const explained = unreachable.length > 0 && errors.failed.length >= network.length && errors.failed.every((o) => unreachable.includes(o));
+  return errors.filter((e) => !/favicon/.test(e) && !(explained && network.includes(e)));
 }
 
 const segs = (app) => app.$$eval("[data-testid=live] [data-testid=segment], [data-testid=transcript] [data-testid=segment]", (els) => els.map((e) => ({ source: e.dataset.source, start: +e.dataset.start, end: +e.dataset.end, text: e.querySelector(".text").textContent })));
@@ -190,6 +214,8 @@ const segs = (app) => app.$$eval("[data-testid=live] [data-testid=segment], [dat
   await app.screenshot({ path: join(OUT, "02-ready.png") });
 
   await app.fill("input[aria-label=Title]", "E2E design review");
+  // The meeting plays from its start now, whatever the model install took (a rate-limited download can outlast the clip).
+  await meeting.evaluate(() => { const a = document.getElementById("a"); a.currentTime = 0; return a.play(); });
   const levelBefore = await speakersLevel(2000);
   const audioAtStart = await meeting.evaluate(() => document.getElementById("a").currentTime);
   const started = Date.now();
@@ -429,6 +455,7 @@ const segs = (app) => app.$$eval("[data-testid=live] [data-testid=segment], [dat
     keyCheck.repointed = { to: elsewhere, refusal: refusal.split("\n")[0], requestsThere: [...keyTrail.origins].filter((o) => o === elsewhere).length };
     assert.match(refusal, /saved for http:\/\/127\.0\.0\.1:8787; it is not sent to http:\/\/127\.0\.0\.1:9/);
     assert.equal(keyCheck.repointed.requestsThere, 0, "nothing was sent to the new address");
+    await app.click(".notice.error >> text=Dismiss").catch(() => undefined);
   }
   await ctx.close();
   // Every host name any part of the browser looked up or tried to connect to, from the NetLog.
@@ -453,7 +480,7 @@ const segs = (app) => app.$$eval("[data-testid=live] [data-testid=segment], [dat
     assert.deepEqual(destinations, [process.env.E2E_SEARCH_BASE ?? "http://127.0.0.1:8787"], "the key went to its Search installation and nowhere else");
     assert.equal(keyTrail.consoleWithKey.length, 0, "no console message contains the key");
   }
-  evidence.phases.offline = { recovered, storage, keyCheck, offlineFetch, segments: all.length, tabSegments: all.filter((s) => s.source === "tab").length, library, externalHostsInNetLog: external, nonLocalRequestsByTheExtension: byExtension, requestsByTheBrowserItself: byBrowser, nonLocalRequestsSeenByPlaywright: extensionRequests, sample: all.slice(0, 3).map((s) => s.text) };
+  evidence.phases.offline = { requestsToTheStoppedInstance: errors.failed.filter((o) => o === INSTANCE_ORIGIN).length, otherFailedRequests: errors.failed.filter((o) => o !== INSTANCE_ORIGIN), recovered, storage, keyCheck, offlineFetch, segments: all.length, tabSegments: all.filter((s) => s.source === "tab").length, library, externalHostsInNetLog: external, nonLocalRequestsByTheExtension: byExtension, requestsByTheBrowserItself: byBrowser, nonLocalRequestsSeenByPlaywright: extensionRequests, sample: all.slice(0, 3).map((s) => s.text) };
   assert.match(offlineFetch, /refused/, "the network really is unreachable");
   assert.ok(all.filter((s) => s.source === "tab").length >= 3, "transcribed offline");
   assert.deepEqual(byExtension, [], "nothing the extension started (any page, worker or service worker) asked for anything off this machine");
@@ -461,7 +488,97 @@ const segs = (app) => app.$$eval("[data-testid=live] [data-testid=segment], [dat
   assert.ok(!external.some((h) => /huggingface|hf\.co|jsdelivr|unpkg|cdn|appport/.test(h)), `no model, CDN or search host was contacted: ${external.join(", ")}`);
   // What is left is the browser's own background traffic (Google sign-in, field trials), attributed to no page or
   // worker of the extension (nonLocalRequestsSeenByPlaywright is empty), and refused by the resolver rule anyway.
-  assert.deepEqual(errors.filter((e) => !/favicon/.test(e)), [], "no errors in the app");
+  assert.deepEqual(appErrors(errors), [], `no errors in the app; failed requests: ${JSON.stringify(errors.failures)}`);
+}
+
+// ── Phase 3: reconnected — ask EVE about a passage of the meeting recorded offline ─────────────────────
+// The same extension and profile. The network is back, and the person's FeltKit instance is running now (it was not
+// in phases 1 and 2): this application on `feltkit dev`, with its research agent (real EVE). The model is the
+// scripted stand-in (tests/e2e/anthropic-scripted.mjs), which accepts only MODEL_CANARY. api.anthropic.com is blocked
+// for this browser, so no key (not even this canary) reaches it, and the person names the model by hand.
+if (process.env.E2E_INSTANCE_PORT) {
+  const { startScriptedAnthropic } = await import("./anthropic-scripted.mjs");
+  const { startInstance } = await import("../hosts/instance.mjs");
+  const provider = await startScriptedAnthropic({ key: MODEL_CANARY });
+  const instance = await startInstance({ root: ROOT, port: Number(process.env.E2E_INSTANCE_PORT), providerUrl: provider.url, searchKey: JSON.parse(readFileSync(process.env.E2E_INSTANCE_SEARCH_KEY_FILE, "utf8")).secret });
+  log(`instance ${instance.url} and its research agent are ready`);
+  const { ctx, sw, meeting } = await launch(["--host-resolver-rules=MAP api.anthropic.com ~NOTFOUND"]);
+  // No sign-in: the person pairs this extension with their instance once, in its options page, with a session token
+  // the instance issued (here the development instance's; on a deployment, one its operator issues).
+  const pairing = await instance.signIn("ada");
+  const options = await ctx.newPage();
+  await options.goto(`chrome-extension://${ID}/options.html`);
+  await options.click("button:text-is('Pair with a session token')");
+  await options.fill("#fk-token", pairing);
+  await options.click("button[type=submit]:text-is('Connect')");
+  await options.waitForSelector("button:text-is('Disconnect and sign out')", { timeout: 20000 });
+  assert.equal(await options.$("button:text-is('Pair with a session token')"), null, "paired");
+  await options.close();
+  const { app, errors } = await openApp(ctx, sw, meeting);
+  try {
+    // Settings → AI model: the person's key, the model, and their consent to lend it to their instance.
+    await app.click("nav >> text=Settings");
+    const field = "[data-testid='secret-model.anthropic']";
+    await app.fill(`${field} input[type=password]`, MODEL_CANARY);
+    await app.click(`${field} >> text=Save`);
+    await app.waitForSelector(`${field} >> text=Saved ••••`);
+    await app.waitForSelector("input[aria-label='Model id']", { timeout: 30000 }); // the provider could not list models here
+    await app.fill("input[aria-label='Model id']", "claude-opus-5-6");
+    await app.press("input[aria-label='Model id']", "Tab");
+    await app.click(".notice.error >> text=Dismiss").catch(() => undefined);
+    await app.check("[data-testid=lend-key] input[type=checkbox]");
+    await app.waitForSelector(`${field} >> text=sent only to https://api.anthropic.com`);
+    // The meeting recorded offline; the extension is paired (no sign-in in the app).
+    await app.click("text=Transcripts");
+    await app.click("[data-testid=library] li >> text=E2E offline");
+    await app.waitForSelector("[data-testid=transcript] [data-testid=segment]");
+    await app.waitForSelector("[data-testid=archive] >> text=Paired as", { timeout: 20000 });
+    const transcriptBefore = await app.$eval("[data-testid=transcript]", (e) => e.innerText);
+    await app.evaluate(() => {
+      const texts = [...document.querySelectorAll("[data-testid=transcript] .seg .text")].slice(0, 2);
+      const r = document.createRange(); r.setStart(texts[0].firstChild, 0); r.setEnd(texts.at(-1).firstChild, texts.at(-1).textContent.length);
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      document.querySelector("[data-testid=transcript]").dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+    });
+    await app.waitForSelector("[data-testid=ask-eve]:not([disabled])", { timeout: 30000 }).catch(async (e) => { throw new Error(`Ask EVE not ready: ${await app.$eval("[data-testid=ask-eve-status]", (x) => x.textContent).catch(() => "?")}`); });
+    const askedAt = Date.now();
+    await app.click("[data-testid=ask-eve]");
+    await app.waitForSelector("[data-testid=research-eve] .label:has-text('done'), [data-testid=research-eve] .label:has-text('failed')", { timeout: 180000 });
+    const eve = await app.$eval("[data-testid=research-eve]", (e) => ({ label: e.querySelector(".label").textContent, answer: e.querySelector("div[style*='pre-wrap']")?.textContent ?? null, citations: [...e.querySelectorAll("[data-testid=citations] li")].map((li) => li.textContent), searched: [...e.querySelectorAll(".small.muted")].map((x) => x.textContent).find((t) => t.startsWith("EVE searched")) ?? null, error: e.querySelector(".notice.error")?.textContent ?? null }));
+    await app.screenshot({ path: join(OUT, "09-ask-eve.png"), fullPage: true });
+    assert.match(eve.label, /done/, `Ask EVE finished: ${eve.error ?? ""}`);
+    assert.ok(eve.answer && eve.citations.length >= 1, "an answer with citations");
+    assert.ok(!eve.citations.some((c) => /unverified/.test(c)), "every citation is a source EVE retrieved");
+    assert.equal(await app.$eval("[data-testid=transcript]", (e) => e.innerText), transcriptBefore, "the transcript is not changed");
+    // Where the model key went: to the instance (lent with the message), and nowhere else; and it is nowhere in
+    // what the extension stores.
+    const stored = await storageDump(app);
+    const destinations = [...new Set(keyTrail.model.requests.map((r) => r.origin))];
+    evidence.phases.reconnected = {
+      eve: { ...eve, answer: eve.answer?.slice(0, 300) }, askMs: Date.now() - askedAt, instance: instance.url,
+      modelKey: { requestsWithIt: keyTrail.model.requests.length, destinations, console: keyTrail.model.console, inApplicationData: stored.feltdbText.some((v) => holdsKey(MODEL_CANARY, v)), plaintextInKeyStore: stored.settingsText.some((v) => holdsKey(MODEL_CANARY, v)) },
+      provider: { requests: provider.calls.length, withTheKey: provider.calls.filter((c) => c.key === MODEL_CANARY).length },
+    };
+    log("reconnected:", JSON.stringify(evidence.phases.reconnected).slice(0, 600));
+    // Its own origin (Settings listing models: blocked here, so never delivered) and the instance it was lent to; nothing else.
+    assert.deepEqual([...destinations].sort(), ["http://127.0.0.1:" + process.env.E2E_INSTANCE_PORT, "https://api.anthropic.com"].sort(), "the model key went to its own provider's origin and to the person's instance, and nowhere else");
+    assert.ok(errors.failed.includes("https://api.anthropic.com"), "the attempt to reach api.anthropic.com was refused here (nothing reached it)");
+    assert.equal(keyTrail.model.console, 0);
+    assert.equal(evidence.phases.reconnected.modelKey.inApplicationData, false);
+    assert.equal(evidence.phases.reconnected.modelKey.plaintextInKeyStore, false);
+    assert.ok(evidence.phases.reconnected.provider.withTheKey >= 1 && evidence.phases.reconnected.provider.withTheKey === provider.calls.length, "the provider got the person's key, and only it");
+    assert.deepEqual(appErrors(errors, ["https://api.anthropic.com"]), [], `no errors in the app (beyond the blocked api.anthropic.com); failed requests: ${JSON.stringify(errors.failures)}`);
+  } finally {
+    await ctx.close();
+    await instance.stop();
+    await provider.close();
+  }
+  // The instance's whole state (its FeltDB and EVE's World) and its log: no trace of the key.
+  const walk = (d) => (existsSync(d) ? readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; }) : []);
+  const stateFiles = walk(join(ROOT, ".feltkit"));
+  evidence.phases.reconnected.instanceScan = { files: stateFiles.length, holdingTheKey: stateFiles.filter((f) => holdsKey(MODEL_CANARY, readFileSync(f).toString("latin1"))).length, logHoldsTheKey: holdsKey(MODEL_CANARY, instance.log()) };
+  assert.equal(evidence.phases.reconnected.instanceScan.holdingTheKey, 0, "no file of the instance's state holds the key");
+  assert.equal(evidence.phases.reconnected.instanceScan.logHoldsTheKey, false, "the instance's log does not hold it");
 }
 
 stopMic();

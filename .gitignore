@@ -20,3 +20,5 @@ tests/evidence/export.*
 tests/evidence/offline-export.srt
 tests/evidence/fail-*.png
 public/app/
+.output/
+.eve/
