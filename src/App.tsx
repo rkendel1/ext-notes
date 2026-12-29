@@ -8,17 +8,19 @@ import { getRecorder, isExtension, openExtensionOptions } from "./host";
 import type { RecorderEvent, RecordingState } from "./recorder/types";
 import { DEFAULT_USER_SETTINGS, loadSettings, saveSettings, type UserSettings } from "./recorder/settings";
 import { MODELS, install, installedFiles, isInstalled, uninstall } from "./engine/models";
-import { deleteMeeting, editSegment, getMeeting, listMeetings, putMeeting, putSummary, segmentsOf, storageEstimate, summariesOf, type Meeting, type Segment, type Summary } from "./store/db";
+import { addSummary, deleteMeeting, editSegment, getMeeting, listMeetings, segmentsOf, storageEstimate, summariesOf, updateMeeting, type Meeting, type Segment, type Summary } from "./store/db";
 import { exportFile, summaryMarkdown, SOURCE_LABEL, type Format } from "./export/formats";
 import { extractTerms, summarize } from "./context/summary";
 import { searchContext, type ContextResult } from "./context/search";
 import { Archive } from "./archive";
+import { FeltKitProvider } from "@feltdb/feltkit/react";
+import type { FeltKitClient } from "./host";
 import { readSecret, removeSecret, saveSecret, secretStatus } from "./ai/keystore";
 import { PROVIDERS, keyService, modelsFor, providerById, type ModelChoice } from "./ai/providers";
 import { passageFromSelection } from "./research/passage";
 import { searchThis } from "./research/search-this";
 import type { PassageInput, ResearchArtifact } from "./research/types";
-import { putResearch, researchOf } from "./store/db";
+import { researchOf } from "./store/db";
 
 type View = { name: "record" } | { name: "library" } | { name: "meeting"; id: string } | { name: "settings" } | { name: "allow-microphone" };
 
@@ -43,7 +45,7 @@ function download(name: string, type: string, text: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function App({ instance }: { instance: boolean }) {
+export function App({ instance }: { instance: FeltKitClient | null }) {
   const [view, setView] = useState<View>(parseView);
   const [settings, setSettings] = useState<UserSettings>(DEFAULT_USER_SETTINGS);
   const [loaded, setLoaded] = useState(false);
@@ -64,7 +66,7 @@ export function App({ instance }: { instance: boolean }) {
       const cur = await recorder.current().catch(() => null);
       setState(cur);
       // A meeting left "recording" with no recorder behind it was interrupted (the page or browser closed).
-      for (const m of await listMeetings()) if ((m.status === "recording" || m.status === "paused") && m.id !== cur?.meetingId) await putMeeting({ ...m, status: "interrupted" });
+      for (const m of await listMeetings()) if ((m.status === "recording" || m.status === "paused") && m.id !== cur?.meetingId) await updateMeeting(m.id, { status: "interrupted" });
       // Retention: meetings older than the person's limit are deleted, with everything generated from them.
       if (s.retentionDays > 0) for (const m of await listMeetings()) if (m.status !== "recording" && Date.now() - m.startedAt > s.retentionDays * 86400_000) await deleteMeeting(m.id);
     })();
@@ -254,7 +256,7 @@ function Library() {
   );
 }
 
-function MeetingView({ id, settings, instance, onError }: { id: string; settings: UserSettings; instance: boolean; onError: (e: string) => void }) {
+function MeetingView({ id, settings, instance, onError }: { id: string; settings: UserSettings; instance: FeltKitClient | null; onError: (e: string) => void }) {
   const [meeting, setMeeting] = useState<Meeting | null | undefined>(undefined);
   const [segments, setSegments] = useState<Segment[]>([]);
   const [summaries, setSummaries] = useState<Summary[]>([]);
@@ -272,7 +274,7 @@ function MeetingView({ id, settings, instance, onError }: { id: string; settings
     <>
       <section className="card">
         <div className="row">
-          <input type="text" className="grow" value={meeting.title} aria-label="Title" onChange={(e) => setMeeting({ ...meeting, title: e.target.value })} onBlur={() => void putMeeting(meeting)} />
+          <input type="text" className="grow" value={meeting.title} aria-label="Title" onChange={(e) => setMeeting({ ...meeting, title: e.target.value })} onBlur={() => void updateMeeting(meeting.id, { title: meeting.title.trim() || "Meeting" }).catch((e) => onError((e as Error).message))} />
         </div>
         <p className="small muted">{new Date(meeting.startedAt).toLocaleString()} · {clock(meeting.durationS)} · {meeting.sources.map((s) => SOURCE_LABEL[s]).join(" + ")} · transcribed in this browser with {MODELS.find((m) => m.id === meeting.model)?.label ?? meeting.model}{meeting.status === "interrupted" ? " · interrupted: what was transcribed before it stopped is here" : ""}</p>
         <div className="row" data-testid="exports">
@@ -295,7 +297,7 @@ function MeetingView({ id, settings, instance, onError }: { id: string; settings
       </section>
       <ResearchPanel artifacts={research} />
       <ContextPanel meeting={meeting} segments={segments} summaries={summaries} settings={settings} onSaved={reload} onError={onError} onExport={(s) => download(`${meeting.title.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-") || "meeting"}-summary.md`, "text/markdown", summaryMarkdown(s))} onExportWith={() => exp("md", true)} />
-      {instance ? <Archive meeting={meeting} segments={segments} summaries={summaries} onError={onError} /> : null}
+      {instance ? <FeltKitProvider client={instance}><Archive meeting={meeting} segments={segments} summaries={summaries} onError={onError} /></FeltKitProvider> : null}
     </>
   );
 }
@@ -341,7 +343,7 @@ function ContextPanel({ meeting, segments, summaries, settings, onSaved, onError
       <div className="row" style={{ marginTop: 8 }}>
         <button className="btn primary" disabled={busy || !segments.length} onClick={async () => {
           setBusy(true);
-          try { await putSummary(await summarize(meeting.id, segments, (results ?? []).filter((r) => picked.has(r.id)).map(({ description: _d, labels: _l, source: _s, ...ref }) => ref))); await onSaved(); } catch (e) { onError((e as Error).message); } finally { setBusy(false); }
+          try { await addSummary(await summarize(meeting.id, segments, (results ?? []).filter((r) => picked.has(r.id)).map(({ description: _d, labels: _l, source: _s, ...ref }) => ref))); await onSaved(); } catch (e) { onError((e as Error).message); } finally { setBusy(false); }
         }}>Generate contextual summary{picked.size ? ` with ${picked.size} source${picked.size > 1 ? "s" : ""}` : ""}</button>
       </div>
       {latest ? (

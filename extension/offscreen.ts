@@ -4,9 +4,15 @@
  * The same recording code runs in the web app's page (src/engine/runtime.ts).
  */
 import { runRecording, type Recording } from "../src/engine/runtime";
+import { appClient } from "../src/host";
+import { useAppClient } from "../src/store/db";
 import type { RecorderEvent } from "../src/recorder/types";
 import type { RecorderBroadcast, ToOffscreen } from "../src/recorder/messages";
 import type { SessionSource } from "../src/engine/session";
+
+// This document hosts the application too (the same compiled application, on the same FeltDB state as the side
+// panel), so a recording keeps writing its transcript while the panel is closed.
+useAppClient(appClient());
 
 declare const chrome: any;
 let rec: Recording | null = null;

@@ -1,11 +1,11 @@
 {
-  "when": "2026-12-29T04:20:22.237Z",
+  "when": "2026-12-29T05:21:57.550Z",
   "extensionId": "gdgkfjmhggagkenbkjmnfnkdgkdkjpno",
   "phases": {
     "online": {
       "searchThis": {
-        "label": "Search this · AppPort/Search (http://127.0.0.1:8787) · no model · 12/29/2026, 4:22:00 AM · done",
-        "query": "Query sent: another well speak criterion someone talks certain topic don't click you'll edited browser extension documentation",
+        "label": "Search this · AppPort/Search (http://127.0.0.1:8787) · no model · 12/29/2026, 5:23:35 AM · done",
+        "query": "Query sent: now i'm size issue because snow powered triple batteries lows quite bulky didn't wanted else good drink down edited browser extension documentation",
         "results": [
           {
             "title": "Browser extensions as a FeltKit host",
@@ -16,111 +16,142 @@
             "href": "http://127.0.0.1:8790/INVOCATIONS.html"
           },
           {
-            "title": "Running a model in Studio&#x27;s browser",
+            "title": "Dependency policy",
+            "href": "http://127.0.0.1:8790/DEPENDENCY-POLICY.html"
+          },
+          {
+            "title": "Running a model in Studio's browser",
             "href": "http://127.0.0.1:8790/BROWSER-INFERENCE.html"
           },
           {
-            "title": "FeltKit product audit",
-            "href": "http://127.0.0.1:8790/PRODUCT-AUDIT.html"
+            "title": "External applications",
+            "href": "http://127.0.0.1:8790/EXTERNAL-APPLICATIONS.html"
           },
           {
-            "title": "Boundry as agent capability infrastructure: what exists, what&#x27;s missing",
+            "title": "From a local app to production",
+            "href": "http://127.0.0.1:8790/PATH-TO-PRODUCTION.html"
+          },
+          {
+            "title": "Migration: credential audience",
+            "href": "http://127.0.0.1:8790/MIGRATION-CREDENTIAL-AUDIENCE.html"
+          },
+          {
+            "title": "Boundry as agent capability infrastructure: what exists, what's missing",
             "href": "http://127.0.0.1:8790/AGENT-CAPABILITY-INFRASTRUCTURE.html"
+          },
+          {
+            "title": "Sign in with GitHub and Google, with nothing to register",
+            "href": "http://127.0.0.1:8790/SIGN-IN-BROKER.html"
           },
           {
             "title": "OAuth 2.0 credentials for integrations",
             "href": "http://127.0.0.1:8790/OAUTH-CREDENTIALS.html"
-          },
-          {
-            "title": "Cross-product capability composition: two-instance proof",
-            "href": "http://127.0.0.1:8790/CROSS-PRODUCT-CAPABILITY-PROOF.html"
-          },
-          {
-            "title": "capabilities@1 parity: FeltKit&#x27;s runtime and AppBoundry",
-            "href": "http://127.0.0.1:8790/CAPABILITIES-PARITY.html"
-          },
-          {
-            "title": "External integration architecture",
-            "href": "http://127.0.0.1:8790/EXTERNAL-INTEGRATION-ARCHITECTURE.html"
-          },
-          {
-            "title": "Using Boundry from other applications: audit and plan (2026-12-22)",
-            "href": "http://127.0.0.1:8790/EXTERNAL-REACH-AUDIT-2026-12-22.html"
           }
         ]
       },
       "engineWhileRecording": {
         "vadMsPerAudioS": 10,
-        "decodeMsPerAudioS": 385,
+        "decodeMsPerAudioS": 403,
         "finalsQueued": 0,
-        "partialsSkipped": 11,
+        "partialsSkipped": 8,
         "arrivedS": {
-          "tab": 54.1,
-          "mic": 54.1
+          "tab": 52.8,
+          "mic": 52.8
         }
       },
       "lagWhileRecordingS": 0,
-      "speakersDbfsBeforeCapture": -46.9,
-      "speakersDbfsWhileCaptured": -38.5,
-      "installMs": 3885,
+      "speakersDbfsBeforeCapture": -45.6,
+      "speakersDbfsWhileCaptured": -38.7,
+      "installMs": 3878,
       "installAttempts": [
         "installed"
       ],
       "modelCache": [
         "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/config.json",
-        "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/generation_config.json",
         "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/preprocessor_config.json",
+        "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/generation_config.json",
         "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/tokenizer_config.json?__transformersjs_cache_version=1",
         "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/tokenizer.json",
         "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/onnx/encoder_model_quantized.onnx",
         "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/onnx/decoder_model_merged_quantized.onnx"
       ],
-      "startToRecordingMs": 2354,
-      "firstPartialMs": 299,
-      "firstFinalMs": 14889,
-      "segmentsBeforeClose": 1,
-      "segmentsAfterReopen": 7,
+      "startToRecordingMs": 2901,
+      "firstPartialMs": 207,
+      "firstFinalMs": 13892,
+      "segmentsBeforeClose": 2,
+      "segmentsAfterReopen": 8,
       "badgeWhileClosed": "REC",
-      "audioPlayedS": 83.36525599999999,
-      "stopMs": 1367,
+      "audioPlayedS": 83.311448,
+      "stopMs": 837,
       "tabSegments": 10,
-      "micSegments": 9,
+      "micSegments": 10,
       "tabWer": {
-        "wer": 0.4857142857142857,
-        "errors": 153,
+        "wer": 0.4888888888888889,
+        "errors": 154,
         "refWords": 315,
-        "hypWords": 245
+        "hypWords": 249
       },
       "attribution": {
-        "tabWerVsTabClip": 0.486,
-        "tabWerVsMicClip": 0.961,
-        "micWerVsMicClip": 0.602,
-        "micWerVsTabClip": 0.921
+        "tabWerVsTabClip": 0.489,
+        "tabWerVsMicClip": 0.972,
+        "micWerVsMicClip": 0.516,
+        "micWerVsTabClip": 0.927
       },
       "captureNotices": [],
       "offscreenDocumentsAfterStop": 0,
       "badgeAfterStop": "",
-      "vttCuesParsedByChromium": 45,
-      "summaryLabel": "Generated 12/29/2026, 4:21:59 AM · extractive-v1: sentences quoted from the transcript, terms counted in it, sources you selected. Not part of the transcript.",
+      "vttCuesParsedByChromium": 47,
+      "summaryLabel": "Generated 12/29/2026, 5:23:34 AM · extractive-v1: sentences quoted from the transcript, terms counted in it, sources you selected. Not part of the transcript.",
       "sampleTab": [
-        "Have that as another thing of like well, if you get speak, Criterion, that someone talks a lot in a certain topic, and then if you, I don't know, click on that topic, you'll get.",
-        "Everything that's in that topic. Yeah, I mean, that's still another level further. I mean, we're not eating that yet, you know. Yeah, we're not. A couple of the speaker characters, actually, we have to first define what happens when you click on a user. With that, we speak with characterisation first before we cross on the other end. Yeah, I think it's totally upbeat. So should we try to do a right-click when you're then?",
-        "Yeah, I might wind up touches from the main."
+        "That's another thing of like well, if you get speak, Currigation that someone talks a lot in a certain topic, and then if you, I don't know, click on that topic, you get.",
+        "I don't think that's in that topic. Yeah, I mean, that's still another level further, I mean, we're not even there yet, you know, you don't know. The top of the Speaker characterization yet, we have to first define what happens when you click on a user. With the Speaker characterization first before we cross on the other end, we're just going to be out being it. So should we try to do a right-click when you're then?",
+        "Yeah, I like why that's not just for the main."
       ],
       "sampleMic": [
-        "I'm not a contraction. I'm not an object to ask a question. I'm not a appropriate. You say we should play Bash. She's a small or the cat. I'm no, no. If you look at, if you look at most remote controls, they're quite chunky, and that's because of the size of the batteries. They have to be.",
-        "Obviously this sounds nice to fit those batteries. Should be a little bit smaller, should be a little bit bigger. Well you can get the sauce circular round ones. I'm just wondering about par consumption and how much you need to send the data across and"
+        "Now I'm not going to look at the size issue because no snow powered by triple A batteries. The lows can be quite bulky. So I didn't know if you wanted to look at something else so good to drink down the size.",
+        "I'm not a contraction. I'm toject to ask a question. There's that appropriate. You say we should play Bash. She's a small other cat. I'm no, no. If you look at most remote controls, they're quite chunky. And that's because of the size of the batteries. They have to be."
       ]
     },
     "offline": {
+      "recovered": {
+        "title": "E2E design review",
+        "segmentsBefore": 20,
+        "segmentsAfterRestart": 20,
+        "editKept": true
+      },
+      "storage": {
+        "databases": [
+          "felt-transcribe",
+          "feltdb:feltkit-app-felt-transcribe"
+        ],
+        "feltdb": "feltdb:feltkit-app-felt-transcribe",
+        "rowsPerCollection": {
+          "__indexes__": 5,
+          "_feltdb.state_contract": 1,
+          "_feltkit_collections": 5,
+          "_feltkit_migrations": 1,
+          "meetings": 1,
+          "preferences": 1,
+          "research": 1,
+          "segments": 20,
+          "summaries": 1
+        },
+        "legacyStores": {
+          "meetings": 0,
+          "segments": 0,
+          "summaries": 0,
+          "research": 0
+        }
+      },
       "keyCheck": {
         "storedKeys": [
           "keystore.secret.search",
-          "keystore.wrapping-key",
-          "user"
+          "keystore.wrapping-key"
         ],
         "wrappingKey": "CryptoKey extractable=false",
-        "plaintextFound": false
+        "plaintextFound": false,
+        "inApplicationData": false,
+        "feltdbRowsScanned": 44
       },
       "offlineFetch": "refused: page.goto: net::ERR_NAME_NOT_RESOLVED at https://example.org/",
       "segments": 7,
@@ -138,7 +169,7 @@
       "requestsByTheBrowserItself": [
         "POST accounts.google.com",
         "GET www.google.com",
-        "GET 127.0.0.1:35329",
+        "GET 127.0.0.1:39169",
         "POST accounts.google.com",
         "GET example.org",
         "POST accounts.google.com",
@@ -147,9 +178,9 @@
       ],
       "nonLocalRequestsSeenByPlaywright": [],
       "sample": [
-        "But whether we want to size issue because most of them have powered by triple A batteries, but those can be quite bulky. So I didn't know if you wanted to look at something else. So it could shrink down size.",
-        "I think we should do it. I mean.",
-        "I mean, I guess maybe we could have that as another thing of like well, if you get speak, Currigation, that someone talks a lot in a certain topic. And then if you, I don't know, click on that topic, you'll get."
+        "Sure we want to look at the size issue because most of them have badly triple-apex trees the lows can be quite bulky so i i didn't have a few ones to look at something else um so we could shrink down the size",
+        "Yeah, yeah. I think we should do it, haven't we? Yeah.",
+        "I mean, I guess maybe we could have that as another thing of like well, if you get speak, Currig Station, that someone talks a lot in a certain topic, and then if you, I don't know, click on that topic, you get."
       ]
     }
   }

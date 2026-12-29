@@ -39,6 +39,29 @@ const ID = JSON.parse(readFileSync(join(ROOT, "extension", "identity.json"), "ut
 const CHROMIUM = process.env.CHROMIUM ?? "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome";
 const log = (...a) => console.log(`[${new Date().toISOString().slice(11, 19)}]`, ...a);
 const evidence = { when: new Date().toISOString(), extensionId: ID, phases: {} };
+let phase1 = null; // what phase 1 recorded, to find again after the browser restarts
+
+/**
+ * What the extension's storage holds, read in one of its pages: the application's FeltDB database (rows per
+ * collection, and the raw text of every row) and the browser's own felt-transcribe database (key store; the stores
+ * earlier versions used for transcripts).
+ */
+const storageDump = (page) => page.evaluate(async () => {
+  const open = (name) => new Promise((resolve, reject) => { const r = indexedDB.open(name); r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
+  const all = (db, store) => new Promise((resolve) => { const tx = db.transaction(store); const out = []; const c = tx.objectStore(store).openCursor(); c.onsuccess = () => { const cur = c.result; if (!cur) return resolve(out); out.push([cur.key, cur.value]); cur.continue(); }; });
+  const names = (await indexedDB.databases()).map((d) => d.name);
+  const feltdbName = names.find((n) => n.startsWith("feltdb:"));
+  const fdb = await open(feltdbName);
+  const rows = await all(fdb, "rows");
+  const perCollection = {};
+  for (const [key] of rows) { const c = String(key).split(":")[0]; perCollection[c] = (perCollection[c] ?? 0) + 1; }
+  const local = await open("felt-transcribe");
+  const legacy = {};
+  for (const store of ["meetings", "segments", "summaries", "research"]) legacy[store] = (await all(local, store)).length;
+  const settings = await all(local, "settings");
+  const text = (v) => (v instanceof CryptoKey ? `CryptoKey extractable=${v.extractable}` : JSON.stringify(v));
+  return { databases: names, feltdb: feltdbName, perCollection, legacy, feltdbText: rows.map(([, v]) => text(v)), settingsKeys: settings.map(([k]) => k), settingsText: settings.map(([, v]) => text(v)) };
+});
 
 // The meeting: a local page that plays real meeting audio.
 const server = http.createServer((req, res) => {
@@ -212,6 +235,7 @@ const segs = (app) => app.$$eval("[data-testid=live] [data-testid=segment], [dat
   await app.waitForSelector("[data-testid=transcript]", { timeout: 60000 });
   const stopMs = Date.now() - stopAt;
   const all = await segs(app);
+  phase1 = { title: "E2E design review", segments: all.length };
   const tab = all.filter((s) => s.source === "tab"), mic = all.filter((s) => s.source === "mic");
   log(`stopped in ${stopMs} ms: ${tab.length} tab segments, ${mic.length} microphone segments`);
   await app.screenshot({ path: join(OUT, "05-saved.png"), fullPage: true });
@@ -331,6 +355,21 @@ const segs = (app) => app.$$eval("[data-testid=live] [data-testid=segment], [dat
   const probe = await ctx.newPage();
   const offlineFetch = await probe.goto("https://example.org/").then((r) => `reached ${r?.status()}`, (e) => `refused: ${String(e.message).split("\n")[0]}`);
   await probe.close();
+  // After the browser restarted: phase 1's meeting is still there, as the application keeps it (FeltDB over
+  // IndexedDB, through the compiled application), with its segments and the person's edit.
+  await app.click("text=Transcripts");
+  await app.waitForSelector("[data-testid=library] li");
+  await app.click(`[data-testid=library] li >> text=${phase1.title}`);
+  await app.waitForSelector("[data-testid=transcript] [data-testid=segment]");
+  const recovered = { title: phase1.title, segmentsBefore: phase1.segments, segmentsAfterRestart: (await segs(app)).length, editKept: (await app.$$eval("[data-testid=transcript] .seg.edited .text", (e) => e.map((x) => x.textContent))).some((t) => t.endsWith("[EDITED]")) };
+  assert.equal(recovered.segmentsAfterRestart, recovered.segmentsBefore, "every segment survives the browser restart");
+  assert.ok(recovered.editKept, "the edit survives the browser restart");
+  const stored = await storageDump(app);
+  const storage = { databases: stored.databases, feltdb: stored.feltdb, rowsPerCollection: stored.perCollection, legacyStores: stored.legacy };
+  assert.ok((stored.perCollection.segments ?? 0) >= phase1.segments && (stored.perCollection.meetings ?? 0) >= 1, "the transcript is in the application's FeltDB");
+  assert.deepEqual(stored.legacy, { meetings: 0, segments: 0, summaries: 0, research: 0 }, "nothing is written to the pre-FeltKit stores");
+  log(`after restart: "${phase1.title}" with ${recovered.segmentsAfterRestart} segments, edit kept; FeltDB rows ${JSON.stringify(stored.perCollection)}`);
+  await app.click("nav >> text=Record");
   await app.waitForSelector("[data-testid=start]:not([disabled])", { timeout: 20000 });
   await app.fill("input[aria-label=Title]", "E2E offline");
   await app.click("[data-testid=start]");
@@ -350,9 +389,13 @@ const segs = (app) => app.$$eval("[data-testid=live] [data-testid=segment], [dat
   if (process.env.E2E_SEARCH_KEY) {
     await app.click("nav >> text=Settings");
     await app.waitForSelector("[data-testid=secret-search] >> text=Saved ••••");
-    const dump = await app.evaluate(async () => { const req = indexedDB.open("felt-transcribe"); const db = await new Promise((r) => (req.onsuccess = () => r(req.result))); const tx = db.transaction("settings"); const all = await new Promise((r) => { const q = tx.objectStore("settings").getAll(); q.onsuccess = () => r(q.result); }); const keys = await new Promise((r) => { const q = tx.objectStore("settings").getAllKeys(); q.onsuccess = () => r(q.result); }); return { keys, values: all.map((v) => (v instanceof CryptoKey ? `CryptoKey extractable=${v.extractable}` : JSON.stringify(v))) }; });
+    // Everywhere the extension stores anything: its key store, the application's FeltDB (every row, raw), and
+    // chrome.storage.local.
+    const dump = await storageDump(app);
     const local = await sw.evaluate(async () => JSON.stringify(await chrome.storage.local.get(null)));
-    keyCheck = { storedKeys: dump.keys, wrappingKey: dump.values.find((v) => v.startsWith("CryptoKey")), plaintextFound: dump.values.some((v) => v.includes(process.env.E2E_SEARCH_KEY)) || local.includes(process.env.E2E_SEARCH_KEY) };
+    const key = process.env.E2E_SEARCH_KEY;
+    keyCheck = { storedKeys: dump.settingsKeys, wrappingKey: dump.settingsText.find((v) => v.startsWith("CryptoKey")), plaintextFound: dump.settingsText.some((v) => v.includes(key)) || dump.feltdbText.some((v) => v.includes(key)) || local.includes(key), inApplicationData: dump.feltdbText.some((v) => v.includes(key) || v.includes(key.slice(-12))), feltdbRowsScanned: dump.feltdbText.length };
+    assert.equal(keyCheck.inApplicationData, false, "no part of the key is in the application's data");
     assert.equal(keyCheck.plaintextFound, false, "the key is not stored in plaintext anywhere");
     assert.equal(keyCheck.wrappingKey, "CryptoKey extractable=false");
   }
@@ -373,7 +416,7 @@ const segs = (app) => app.$$eval("[data-testid=live] [data-testid=segment], [dat
   const external = [...hosts].filter((h) => h && !["127.0.0.1", "localhost", ID, "example.org", "~notfound"].includes(h));
   // Every request Playwright saw from a page or worker, except this test's own reachability probe (a plain tab).
   const extensionRequests = requests.filter((u) => !u.startsWith("chrome-extension://") && !u.startsWith(`http://127.0.0.1`) && !u.startsWith("data:") && !u.startsWith("blob:") && u !== "https://example.org/");
-  evidence.phases.offline = { keyCheck, offlineFetch, segments: all.length, tabSegments: all.filter((s) => s.source === "tab").length, library, externalHostsInNetLog: external, nonLocalRequestsByTheExtension: byExtension, requestsByTheBrowserItself: byBrowser, nonLocalRequestsSeenByPlaywright: extensionRequests, sample: all.slice(0, 3).map((s) => s.text) };
+  evidence.phases.offline = { recovered, storage, keyCheck, offlineFetch, segments: all.length, tabSegments: all.filter((s) => s.source === "tab").length, library, externalHostsInNetLog: external, nonLocalRequestsByTheExtension: byExtension, requestsByTheBrowserItself: byBrowser, nonLocalRequestsSeenByPlaywright: extensionRequests, sample: all.slice(0, 3).map((s) => s.text) };
   assert.match(offlineFetch, /refused/, "the network really is unreachable");
   assert.ok(all.filter((s) => s.source === "tab").length >= 3, "transcribed offline");
   assert.deepEqual(byExtension, [], "nothing the extension started (any page, worker or service worker) asked for anything off this machine");

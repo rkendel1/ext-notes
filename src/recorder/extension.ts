@@ -6,7 +6,7 @@
  * invoked the extension, by its toolbar button), consumed by the offscreen document (Chrome's tabcapture-recorder
  * sample, Apache-2.0); when that is not available, Chrome's tab picker in the offscreen document. The microphone needs the person's permission for the extension, given once in a visible page.
  */
-import { newId, type Meeting } from "../store/db";
+import { createMeeting, updateMeeting } from "../store/db";
 import { engineSettings, loadSettings } from "./settings";
 import type { Recorder, RecorderEvent, RecordingState, StartOptions } from "./types";
 import type { RecorderBroadcast, ToBackground, ToOffscreen } from "./messages";
@@ -40,10 +40,15 @@ export function extensionRecorder(): Recorder {
         streamId = r?.ok && r.streamId ? r.streamId : "";
       }
       if (!o.tab && !o.mic) throw new Error("Choose the meeting's tab, the microphone, or both.");
-      const meeting: Meeting = { id: newId(), title: o.title, startedAt: Date.now(), endedAt: null, durationS: 0, sources: [...(o.tab ? ["tab" as const] : []), ...(o.mic ? ["mic" as const] : [])], model: settings.model, origin: null, status: "recording" };
+      // The meeting is created here; the offscreen document records into it (both documents host the same application
+      // on the same FeltDB state).
+      const meeting = await createMeeting({ title: o.title, startedAt: Date.now(), sources: [...(o.tab ? ["tab" as const] : []), ...(o.mic ? ["mic" as const] : [])], model: settings.model, origin: null });
       await send({ to: "background", type: "ensure-offscreen" });
       const answer = await send<{ ok: boolean; error?: string }>({ to: "offscreen", type: "start", streamId, mic: o.mic, meeting, settings });
-      if (!answer?.ok) throw new Error(answer?.error ?? "The recording did not start.");
+      if (!answer?.ok) {
+        await updateMeeting(meeting.id, { status: "interrupted", endedAt: Date.now() }).catch(() => undefined);
+        throw new Error(answer?.error ?? "The recording did not start.");
+      }
     },
     async pause(value) { await send({ to: "offscreen", type: "pause", value }); },
     async stop() {

@@ -3,7 +3,7 @@
  * optionally, the microphone; the page transcribes them itself. The recording lasts as long as the page is open.
  */
 import { runRecording, type Recording } from "../engine/runtime";
-import { newId, type Meeting } from "../store/db";
+import { createMeeting } from "../store/db";
 import type { Recorder, RecorderEvent, StartOptions } from "./types";
 import { engineSettings, loadSettings } from "./settings";
 import type { SessionSource } from "../engine/session";
@@ -27,7 +27,7 @@ export function webRecorder(): Recorder {
       }
       if (o.mic) sources.push({ id: "mic", stream: await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }), playback: false });
       if (!sources.length) throw new Error("Choose the meeting's tab, the microphone, or both.");
-      const meeting: Meeting = { id: newId(), title: o.title, startedAt: Date.now(), endedAt: null, durationS: 0, sources: sources.map((s) => s.id), model: settings.model, origin: null, status: "recording" };
+      const meeting = await createMeeting({ title: o.title, startedAt: Date.now(), sources: sources.map((s) => s.id), model: settings.model, origin: null });
       rec = await runRecording(meeting, settings, sources, emit);
     },
     async pause(v) { await rec?.pause(v); },

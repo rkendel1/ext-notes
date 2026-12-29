@@ -1,11 +1,11 @@
 /**
- * Runs one recording: starts the session, writes every final segment to the local record as it arrives (so a
+ * Runs one recording: starts the session, writes every final segment to the application as it arrives (so a
  * closed panel, a crash or a closed browser loses at most the utterance in progress), keeps the meeting's state,
  * and reports RecorderEvents. Used by the web recorder in the page and by the extension's offscreen document.
  */
 import { startSession, type Session, type SessionSource } from "./session";
 import type { EngineSettings } from "./protocol";
-import { addSegment, newId, putMeeting, type Meeting } from "../store/db";
+import { addSegment, updateMeeting, type Meeting } from "../store/db";
 import type { RecorderEvent, RecordingState } from "../recorder/types";
 
 export interface Recording {
@@ -24,7 +24,7 @@ export async function runRecording(meeting: Meeting, settings: EngineSettings, s
   const elapsed = () => (recordedMs + (runningSince ? performance.now() - runningSince : 0)) / 1000;
   const state = (): RecordingState => ({ meetingId: meeting.id, status, startedAt: meeting.startedAt, elapsedS: +elapsed().toFixed(1), sources: meeting.sources, model: meeting.model, lagS, ...(engine ? { engine } : {}), ...(message ? { message } : {}) });
   const publish = () => emit({ type: "state", state: state() });
-  const save = async (patch: Partial<Meeting>) => { Object.assign(meeting, patch); await putMeeting(meeting); };
+  const save = async (patch: Partial<Pick<Meeting, "status" | "endedAt" | "durationS">>) => { Object.assign(meeting, patch); await updateMeeting(meeting.id, patch); };
 
   await save({ status: "recording" });
   publish();
@@ -38,8 +38,11 @@ export async function runRecording(meeting: Meeting, settings: EngineSettings, s
         case "speech": emit({ type: "speech", meetingId: meeting.id, source: e.source, speaking: e.speaking }); break;
         case "lag": if (Math.abs(e.seconds - lagS) >= 0.5 || (e.seconds === 0 && lagS !== 0)) { lagS = e.seconds; publish(); } break;
         case "final": {
-          const segment = { id: newId(), meetingId: meeting.id, source: e.source, start: e.start, end: e.end, asrText: e.text, text: e.text, editedAt: null, model: settings.model, decodeMs: e.decodeMs };
-          void addSegment(segment).then(() => { void save({ durationS: +elapsed().toFixed(1) }); emit({ type: "final", meetingId: meeting.id, segment }); });
+          // Written in arrival order (one host call at a time); the application assigns the id.
+          void addSegment({ meetingId: meeting.id, source: e.source, start: e.start, end: e.end, asrText: e.text, model: settings.model, decodeMs: e.decodeMs }).then(
+            (segment) => { void save({ durationS: +elapsed().toFixed(1) }); emit({ type: "final", meetingId: meeting.id, segment }); },
+            (error) => emit({ type: "notice", meetingId: meeting.id, message: `A transcript segment could not be saved: ${(error as Error).message}` }),
+          );
           break;
         }
         case "source-ended": emit({ type: "notice", meetingId: meeting.id, message: e.source === "tab" ? "The tab's audio ended (the tab was closed or navigated). The microphone, if on, is still being transcribed." : "The microphone stopped." }); break;

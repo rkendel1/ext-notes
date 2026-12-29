@@ -6,7 +6,7 @@
  * the exact query sent, so what was searched is never a guess.
  */
 import { searchContext } from "../context/search";
-import { newId, putResearch } from "../store/db";
+import { putResearch } from "../store/db";
 import { readSecret } from "../ai/keystore";
 import { SEARCH_INSTRUCTION, type PassageInput, type SearchArtifact } from "./types";
 
@@ -22,8 +22,8 @@ export async function searchThis(input: PassageInput, searchBase: string): Promi
   if (!searchBase || !apiKey) throw new Error("Search this needs your AppPort Search address and key (Settings → Context).");
   const query = queryFor(input);
   if (!query) throw new Error("The selection has no words to search for.");
-  const base: SearchArtifact = { id: newId(), meetingId: input.meetingId, createdAt: Date.now(), input, instruction: SEARCH_INSTRUCTION, status: "running", kind: "search", query, searchBase, results: [] };
-  await putResearch(base);
+  const started: SearchArtifact = { id: "", meetingId: input.meetingId, createdAt: Date.now(), input, instruction: SEARCH_INSTRUCTION, status: "running", kind: "search", query, searchBase, results: [] };
+  const base: SearchArtifact = { ...started, id: await putResearch(started) };
   try {
     const { results, notice } = await searchContext({ baseUrl: searchBase, apiKey }, query, 10);
     const done: SearchArtifact = { ...base, status: "done", results, ...(notice ? { notice } : {}) };

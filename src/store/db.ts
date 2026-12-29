@@ -1,11 +1,14 @@
 /**
- * The local record: meetings, their transcript segments, generated summaries and settings, in this browser's
- * IndexedDB (through `idb`). It is the authority for the local-first product; exports are copies of it.
+ * The application's data, through its FeltKit functions (feltkit/): meetings, their transcript segments, generated
+ * summaries, research and settings. Whoever hosts the application keeps them: in the extension, FeltKit's browser
+ * artifact host runs the compiled application on FeltDB over IndexedDB (src/host.ts); on the web, the page's FeltKit
+ * instance. This module does not know which: it calls the same functions through the client it is given.
  *
- * A segment keeps what recognition produced (`asrText`, never changed) apart from what the person made of it
- * (`text`, editable). Generated summaries are separate records that cite the segments and sources they used.
+ * A segment keeps what recognition produced (`asrText`, which no function changes) apart from what the person made of
+ * it (`text`). Summaries and research are their own records, citing what they used.
  */
-import { openDB, type DBSchema, type IDBPDatabase } from "idb";
+import type { createClient } from "@feltdb/feltkit/client";
+import { api } from "../../feltkit/_generated/api";
 import type { SourceId } from "../engine/protocol";
 import type { ResearchArtifact } from "../research/types";
 
@@ -65,72 +68,53 @@ export interface Summary {
   basedOn: { segments: number; digest: string };
 }
 
-interface Schema extends DBSchema {
-  meetings: { key: string; value: Meeting; indexes: { startedAt: number } };
-  segments: { key: string; value: Segment; indexes: { meeting: string } };
-  summaries: { key: string; value: Summary; indexes: { meeting: string } };
-  settings: { key: string; value: unknown };
-  research: { key: string; value: ResearchArtifact; indexes: { meeting: string } };
+type Client = ReturnType<typeof createClient>;
+let client: Client | null = null;
+let ready: Promise<Client> | null = null;
+/** The client of whatever hosts the application (src/host.ts). Set once per document. */
+export function useAppClient(c: Client | Promise<Client>) {
+  ready = Promise.resolve(c).then((value) => (client = value));
+}
+export async function appClient(): Promise<Client> {
+  if (client) return client;
+  if (!ready) throw new Error("The application's host is not open in this document.");
+  return ready;
+}
+const q = async <T>(fn: any, args: unknown = {}): Promise<T> => (await appClient()).query(fn, args as never) as Promise<T>;
+const m = async <T>(fn: any, args: unknown = {}): Promise<T> => (await appClient()).mutation(fn, args as never) as Promise<T>;
+
+export const listMeetings = () => q<Meeting[]>(api.meetings.list);
+export const getMeeting = async (id: string) => (await q<Meeting | null>(api.meetings.get, { id })) ?? undefined;
+export const createMeeting = async (fields: Pick<Meeting, "title" | "startedAt" | "sources" | "model" | "origin">): Promise<Meeting> => {
+  const id = await m<string>(api.meetings.create, fields);
+  return { ...fields, id, endedAt: null, durationS: 0, status: "recording" };
+};
+export const updateMeeting = (id: string, patch: Partial<Pick<Meeting, "title" | "endedAt" | "durationS" | "status" | "sources">>) => m<Meeting>(api.meetings.update, { id, ...patch });
+/** Deletes a meeting and everything recorded or generated for it (one transaction). */
+export const deleteMeeting = (id: string) => m<{ segments: number; summaries: number; research: number }>(api.meetings.remove, { id });
+
+export const segmentsOf = (meetingId: string) => q<Segment[]>(api.segments.of, { meetingId });
+export const addSegment = (s: Pick<Segment, "meetingId" | "source" | "start" | "end" | "asrText" | "model" | "decodeMs">) => m<Segment>(api.segments.add, s);
+export const editSegment = (id: string, text: string) => m<Segment>(api.segments.edit, { id, text });
+
+export const summariesOf = (meetingId: string) => q<Summary[]>(api.summaries.of, { meetingId });
+export const addSummary = ({ id: _ignored, ...s }: Summary) => m<string>(api.summaries.add, s);
+
+type ResearchRow = { id: string; meetingId: string; createdAt: number; kind: "search" | "eve"; status: "running" | "done" | "failed"; detail: Record<string, unknown> };
+export async function researchOf(meetingId: string): Promise<ResearchArtifact[]> {
+  return (await q<ResearchRow[]>(api.research.of, { meetingId })).map((r) => ({ ...(r.detail as object), id: r.id, meetingId: r.meetingId, createdAt: r.createdAt, kind: r.kind, status: r.status }) as ResearchArtifact);
+}
+/** Records an artifact (no id: a new one) and returns its id. */
+export async function putResearch(a: ResearchArtifact): Promise<string> {
+  const { id, meetingId, createdAt, kind, status, ...detail } = a;
+  return m<string>(api.research.put, { ...(id ? { id } : {}), meetingId, createdAt, kind, status, detail: JSON.parse(JSON.stringify(detail)) });
 }
 
-let dbp: Promise<IDBPDatabase<Schema>> | null = null;
-export function db(): Promise<IDBPDatabase<Schema>> {
-  return (dbp ??= openDB<Schema>("felt-transcribe", 2, {
-    upgrade(d, oldVersion) {
-      if (oldVersion < 1) {
-        d.createObjectStore("meetings", { keyPath: "id" }).createIndex("startedAt", "startedAt");
-        d.createObjectStore("segments", { keyPath: "id" }).createIndex("meeting", "meetingId");
-        d.createObjectStore("summaries", { keyPath: "id" }).createIndex("meeting", "meetingId");
-        d.createObjectStore("settings");
-      }
-      if (oldVersion < 2) d.createObjectStore("research", { keyPath: "id" }).createIndex("meeting", "meetingId");
-    },
-  }));
-}
+export const getPreferences = () => q<Record<string, unknown>>(api.preferences.get);
+export const setPreferences = (values: Record<string, unknown>) => m<boolean>(api.preferences.set, { values });
 
-export const newId = (): string => crypto.randomUUID();
-
-export async function listMeetings(): Promise<Meeting[]> {
-  return (await (await db()).getAllFromIndex("meetings", "startedAt")).reverse();
-}
-export async function getMeeting(id: string) { return (await db()).get("meetings", id); }
-export async function putMeeting(m: Meeting) { await (await db()).put("meetings", m); }
-export async function segmentsOf(meetingId: string): Promise<Segment[]> {
-  return (await (await db()).getAllFromIndex("segments", "meeting", meetingId)).sort((a, b) => a.start - b.start || a.source.localeCompare(b.source));
-}
-export async function addSegment(s: Segment) { await (await db()).put("segments", s); }
-export async function editSegment(id: string, text: string): Promise<Segment> {
-  const d = await db();
-  const s = await d.get("segments", id);
-  if (!s) throw new Error("That segment no longer exists.");
-  const next = { ...s, text, editedAt: text === s.asrText ? null : Date.now() };
-  await d.put("segments", next);
-  return next;
-}
-export async function summariesOf(meetingId: string): Promise<Summary[]> {
-  return (await (await db()).getAllFromIndex("summaries", "meeting", meetingId)).sort((a, b) => b.createdAt - a.createdAt);
-}
-export async function putSummary(s: Summary) { await (await db()).put("summaries", s); }
-/** Deletes a meeting and everything recorded or generated for it. */
-export async function deleteMeeting(id: string) {
-  const d = await db();
-  const tx = d.transaction(["meetings", "segments", "summaries", "research"], "readwrite");
-  for (const store of ["segments", "summaries", "research"] as const) for (const key of await tx.objectStore(store).index("meeting").getAllKeys(id)) await tx.objectStore(store).delete(key);
-  await tx.objectStore("meetings").delete(id);
-  await tx.done;
-}
-export async function getSetting<T>(key: string, fallback: T): Promise<T> {
-  const v = await (await db()).get("settings", key);
-  return v === undefined ? fallback : (v as T);
-}
-export async function setSetting(key: string, value: unknown) { await (await db()).put("settings", value, key); }
 /** What the browser will let this app keep (navigator.storage), for the settings screen. */
 export async function storageEstimate(): Promise<{ usage: number; quota: number; persisted: boolean }> {
   const e = await navigator.storage?.estimate?.();
   return { usage: e?.usage ?? 0, quota: e?.quota ?? 0, persisted: (await navigator.storage?.persisted?.()) ?? false };
 }
-
-export async function researchOf(meetingId: string): Promise<ResearchArtifact[]> {
-  return (await (await db()).getAllFromIndex("research", "meeting", meetingId)).sort((a, b) => b.createdAt - a.createdAt);
-}
-export async function putResearch(a: ResearchArtifact) { await (await db()).put("research", a); }

@@ -1,5 +1,6 @@
 /** The person's transcription settings (local record), and the engine settings they produce. */
-import { getSetting, setSetting } from "../store/db";
+import { getPreferences, setPreferences } from "../store/db";
+import { legacySettings } from "../store/legacy";
 import { DEFAULT_SETTINGS, type EngineSettings } from "../engine/protocol";
 import { isInstalled, runtimeBase, vadModelUrl } from "../engine/models";
 
@@ -21,18 +22,22 @@ export interface UserSettings {
 
 export const DEFAULT_USER_SETTINGS: UserSettings = { model: DEFAULT_SETTINGS.model, partials: true, agc: true, micByDefault: true, searchEnabled: false, searchBase: "", modelProvider: "anthropic", modelId: "", retentionDays: 0, consentAcknowledged: false };
 
+/** The person's settings: application data (preferences), so they follow the application to whichever host runs it. */
 export async function loadSettings(): Promise<UserSettings> {
-  const stored = await getSetting<Partial<UserSettings> & { searchKey?: string }>("user", {});
-  // Earlier versions kept the Search key in plain settings: move it into the key store, once.
-  if (stored.searchKey) {
+  const stored = (await getPreferences()) as Partial<UserSettings> & { searchKey?: string };
+  // Settings from before they were application data, kept in this browser; a key never becomes a preference.
+  const legacy = Object.keys(stored).length ? null : ((await legacySettings()) as (Partial<UserSettings> & { searchKey?: string }) | null);
+  const merged = { ...(legacy ?? {}), ...stored };
+  if (merged.searchKey) {
     const { saveSecret } = await import("../ai/keystore");
-    await saveSecret("search", stored.searchKey);
-    delete stored.searchKey;
-    await setSetting("user", stored);
+    await saveSecret("search", merged.searchKey);
   }
-  return { ...DEFAULT_USER_SETTINGS, ...stored };
+  delete merged.searchKey;
+  const settings = { ...DEFAULT_USER_SETTINGS, ...merged };
+  if (legacy || stored.searchKey) await saveSettings(settings);
+  return settings;
 }
-export async function saveSettings(s: UserSettings) { await setSetting("user", s); }
+export async function saveSettings(s: UserSettings) { await setPreferences({ ...s }); }
 
 export async function engineSettings(s: UserSettings): Promise<EngineSettings> {
   return { model: s.model, runtimeBase: runtimeBase(), vadModelUrl: vadModelUrl(), offline: await isInstalled(s.model), partialIntervalMs: s.partials ? DEFAULT_SETTINGS.partialIntervalMs : 0, maxUtteranceS: DEFAULT_SETTINGS.maxUtteranceS, agc: s.agc };

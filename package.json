@@ -24,7 +24,7 @@
     "typecheck": "tsc --noEmit",
     "predev": "node scripts/copy-runtime.mjs",
     "prebuild": "node scripts/copy-runtime.mjs",
-    "prebuild:extension": "node scripts/copy-runtime.mjs"
+    "prebuild:extension": "node scripts/copy-runtime.mjs && node scripts/artifact-for-extension.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
