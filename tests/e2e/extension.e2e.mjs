@@ -10,6 +10,11 @@
  *   names for the browser) and every host name except 127.0.0.1 unresolvable, and a NetLog. A plain tab's failure
  *   to load https://example.org proves it.
  *   a new recording is transcribed, exported, and the NetLog lists every host anything in the browser tried to reach.
+ * Phase 3 (reconnected, with E2E_INSTANCE_PORT): the person's FeltKit instance (`feltkit dev`, with the research
+ *   agent: real EVE) starts; the same extension is paired with it in its options page, the person's model key is
+ *   saved and allowed to go to the instance, and "Ask EVE about this" investigates a passage of the meeting recorded
+ *   offline. The model is tests/e2e/anthropic-scripted.mjs, which accepts only a canary key; where the key went, and
+ *   that it is in no storage, console, or file of the instance's state, is checked.
  *
  * The app is the real side panel, opened by the toolbar button (DevTools Extensions.triggerAction, which Chrome
  * handles as a click). Automation stand-ins, stated: the microphone permission is granted through DevTools
@@ -18,6 +23,8 @@
  * test records which path was taken.
  *
  *   xvfb-run -a node tests/e2e/extension.e2e.mjs     (after npm run build:extension; needs pulseaudio, paplay, parec)
+ *   Search: E2E_SEARCH_BASE, E2E_SEARCH_KEY (a browser key for this extension's origin). Phase 3: E2E_INSTANCE_PORT
+ *   (the build's --instance port) and E2E_INSTANCE_SEARCH_KEY_FILE (the instance's own Search key, as JSON).
  */
 import { createRequire } from "node:module";
 import http from "node:http";
