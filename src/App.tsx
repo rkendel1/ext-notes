@@ -18,7 +18,7 @@ import type { FeltKitClient } from "./host";
 import { allowDestination, removeSecret, saveSecret, secretStatus, useSecret } from "./ai/keystore";
 import { askEve } from "./research/ask-eve";
 import { PROVIDERS, keyService, modelsFor, providerById, type ModelChoice } from "./ai/providers";
-import { passageFromSelection } from "./research/passage";
+import { passageFromSegment, passageFromSelection } from "./research/passage";
 import { searchThis } from "./research/search-this";
 import type { PassageInput, ResearchArtifact } from "./research/types";
 import { researchOf } from "./store/db";
@@ -91,7 +91,7 @@ export function App({ instance }: { instance: FeltKitClient | null }) {
         </nav>
       </header>
       {error ? <div className="notice error" role="alert">{error} <button className="btn" onClick={() => setError(null)}>Dismiss</button></div> : null}
-      {view.name === "record" ? <RecordView settings={settings} update={update} state={state} onError={setError} /> : null}
+      {view.name === "record" ? <RecordView settings={settings} update={update} state={state} onError={setError} instance={instance} /> : null}
       {view.name === "library" ? <Library /> : null}
       {view.name === "meeting" ? <MeetingView id={view.id} settings={settings} instance={instance} onError={setError} /> : null}
       {view.name === "settings" ? <SettingsView settings={settings} update={update} onError={setError} instance={instance} /> : null}
@@ -140,7 +140,7 @@ function ModelCard({ settings, update, onError, onInstalled }: { settings: UserS
   );
 }
 
-function RecordView({ settings, update, state, onError }: { settings: UserSettings; update: (p: Partial<UserSettings>) => Promise<void>; state: RecordingState | null; onError: (e: string) => void }) {
+function RecordView({ settings, update, state, onError, instance }: { settings: UserSettings; update: (p: Partial<UserSettings>) => Promise<void>; state: RecordingState | null; onError: (e: string) => void; instance: FeltKitClient | null }) {
   const recorder = getRecorder();
   const [tab, setTab] = useState(true);
   const [mic, setMic] = useState(settings.micByDefault);
@@ -152,6 +152,16 @@ function RecordView({ settings, update, state, onError }: { settings: UserSettin
   const [installed, setInstalled] = useState<boolean | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const meetingId = state?.meetingId;
+  // Research while recording: a passage of the live transcript, and what was found for this meeting so far.
+  const [live, setLive] = useState<Meeting | null>(null);
+  const [passage, setPassage] = useState<PassageInput | null>(null);
+  const [research, setResearch] = useState<ResearchArtifact[]>([]);
+  useEffect(() => {
+    setPassage(null);
+    if (!meetingId) { setLive(null); setResearch([]); return; }
+    void getMeeting(meetingId).then((m) => setLive(m ?? null));
+    void researchOf(meetingId).then(setResearch);
+  }, [meetingId]);
   const active = state && !["stopped", "error"].includes(state.status);
 
   const recheck = useCallback(() => void isInstalled(settings.model).then(setInstalled), [settings.model]);
@@ -165,7 +175,7 @@ function RecordView({ settings, update, state, onError }: { settings: UserSettin
     if (e.type === "notice") setNotices((n) => [...n.slice(-3), e.message]);
   }), [recorder]);
   // Block body: in current Chrome scrollIntoView() returns a Promise, which React would take for a cleanup function.
-  useEffect(() => { void end.current?.scrollIntoView?.({ block: "nearest" }); }, [finals.length, partials]);
+  useEffect(() => { if (!passage) void end.current?.scrollIntoView?.({ block: "nearest" }); }, [finals.length, partials, passage]);
 
   if (!settings.consentAcknowledged) return <Consent onAccept={() => void update({ consentAcknowledged: true })} />;
   const act = (f: () => Promise<void>) => async () => { setBusy(true); try { await f(); } catch (e) { onError((e as Error).message); } finally { setBusy(false); } };
@@ -208,8 +218,9 @@ function RecordView({ settings, update, state, onError }: { settings: UserSettin
       {active || finals.length ? (
         <section className="card" aria-live="polite">
           <h2>Live transcript</h2>
-          <div className="transcript" data-testid="live">
-            {finals.map((s) => <SegmentRow key={s.id} s={s} />)}
+          <p className="small muted">Every line as it is transcribed. Select lines, or press Research on one, to search or ask EVE while the meeting goes on.</p>
+          <div className="transcript" data-testid="live" onMouseUp={() => { if (live) { const p = passageFromSelection(getSelection(), live, finals); if (p) setPassage(p); } }}>
+            {finals.map((s) => <SegmentRow key={s.id} s={s} onResearch={live ? (id) => setPassage(passageFromSegment(live, finals, id)) : undefined} />)}
             {(["tab", "mic"] as const).map((src) => partials[src] ? (
               <div key={src} className="seg partial" data-testid={`partial-${src}`}>
                 <div className="meta"><b>{SOURCE_LABEL[src]}</b>{clock(partials[src]!.start)}</div>
@@ -219,16 +230,18 @@ function RecordView({ settings, update, state, onError }: { settings: UserSettin
             <div ref={end} />
           </div>
           {!finals.length && !Object.values(partials).some(Boolean) ? <p className="muted small">Waiting for speech…</p> : null}
+          {passage ? <PassageActions passage={passage} settings={settings} instance={instance} onClose={() => setPassage(null)} onDone={(a) => { setResearch((r) => [a, ...r.filter((x) => x.id !== a.id)]); setPassage(null); }} onError={onError} /> : null}
         </section>
       ) : null}
+      {(active || finals.length) && research.length ? <ResearchPanel artifacts={research} /> : null}
     </>
   );
 }
 
-function SegmentRow({ s, onEdit }: { s: Segment; onEdit?: (id: string, text: string) => void }) {
+function SegmentRow({ s, onEdit, onResearch }: { s: Segment; onEdit?: (id: string, text: string) => void; onResearch?: (id: string) => void }) {
   return (
     <div className={`seg ${s.editedAt ? "edited" : ""}`} data-testid="segment" data-segment-id={s.id} data-start={s.start} data-end={s.end} data-source={s.source}>
-      <div className="meta"><b>{SOURCE_LABEL[s.source]}</b>{clock(s.start)}</div>
+      <div className="meta"><b>{SOURCE_LABEL[s.source]}</b>{clock(s.start)}{onResearch ? <button className="linkish small" data-testid="research-line" title="Search or ask EVE about this line" onClick={() => onResearch(s.id)}>Research</button> : null}</div>
       <div className="text" contentEditable={Boolean(onEdit)} suppressContentEditableWarning spellCheck={Boolean(onEdit)} title={onEdit ? "Click to edit" : undefined}
         onBlur={(e) => { const t = e.currentTarget.textContent ?? ""; if (onEdit && t !== s.text) onEdit(s.id, t); }}>{s.text}</div>
     </div>
@@ -289,12 +302,12 @@ function MeetingView({ id, settings, instance, onError }: { id: string; settings
       </section>
       <section className="card">
         <h2>Transcript</h2>
-        <p className="small muted">What was transcribed. Click a line to correct it; the model's original wording is kept and included in the JSON export. Select a passage to research it.</p>
+        <p className="small muted">What was transcribed. Click a line to correct it; the model's original wording is kept and included in the JSON export. Select a passage, or press Research on a line, to search or ask EVE about it.</p>
         <div className="transcript" data-testid="transcript" onMouseUp={() => setPassage(passageFromSelection(getSelection(), meeting, segments))} onKeyUp={() => setPassage(passageFromSelection(getSelection(), meeting, segments))}>
-          {segments.map((s) => <SegmentRow key={s.id} s={s} onEdit={(sid, text) => void editSegment(sid, text).then((n) => setSegments((all) => all.map((x) => (x.id === sid ? n : x)))).catch((e) => onError(e.message))} />)}
+          {segments.map((s) => <SegmentRow key={s.id} s={s} onResearch={(sid) => setPassage(passageFromSegment(meeting, segments, sid))} onEdit={(sid, text) => void editSegment(sid, text).then((n) => setSegments((all) => all.map((x) => (x.id === sid ? n : x)))).catch((e) => onError(e.message))} />)}
         </div>
         {!segments.length ? <p className="muted">Nothing was transcribed.</p> : null}
-        {passage ? <PassageActions passage={passage} settings={settings} instance={instance} onDone={(a) => { setResearch((r) => [a, ...r.filter((x) => x.id !== a.id)]); setPassage(null); }} onError={onError} /> : null}
+        {passage ? <PassageActions passage={passage} settings={settings} instance={instance} onClose={() => setPassage(null)} onDone={(a) => { setResearch((r) => [a, ...r.filter((x) => x.id !== a.id)]); setPassage(null); }} onError={onError} /> : null}
       </section>
       <ResearchPanel artifacts={research} />
       <ContextPanel meeting={meeting} segments={segments} summaries={summaries} settings={settings} onSaved={reload} onError={onError} onExport={(s) => download(`${meeting.title.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-") || "meeting"}-summary.md`, "text/markdown", summaryMarkdown(s))} onExportWith={() => exp("md", true)} />
@@ -404,7 +417,7 @@ function AllowMicrophone() {
     <section className="card">
       <h2>Allow the microphone</h2>
       <p>Felt Transcribe asks for your microphone so it can transcribe what you say in a meeting. It is used only while you record, and nothing leaves this browser.</p>
-      <button className="btn primary" onClick={async () => { try { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach((t) => t.stop()); setResult("Allowed. You can close this tab and go back to the side panel."); } catch (e) { setResult(`Not allowed (${(e as Error).name}). You can change this in the site settings of the extension.`); } }}>Allow microphone</button>
+      <button className="btn primary" onClick={async () => { try { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach((t) => t.stop()); setResult("Allowed. This tab closes now; go back to the side panel."); setTimeout(() => window.close(), 1200); } catch (e) { setResult(`Not allowed (${(e as Error).name}). You can change this in the site settings of the extension.`); } }}>Allow microphone</button>
       {result ? <p data-testid="mic-result">{result}</p> : null}
     </section>
   );
@@ -528,23 +541,43 @@ function useEveReadiness(instance: FeltKitClient | null, settings: UserSettings)
   return state;
 }
 
-function PassageActions({ passage, settings, instance, onDone, onError }: { passage: PassageInput; settings: UserSettings; instance: FeltKitClient | null; onDone: (a: ResearchArtifact) => void; onError: (e: string) => void }) {
+function PassageActions({ passage, settings, instance, onDone, onError, onClose }: { passage: PassageInput; settings: UserSettings; instance: FeltKitClient | null; onDone: (a: ResearchArtifact) => void; onError: (e: string) => void; onClose?: () => void }) {
   const [instructions, setInstructions] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"search" | "eve" | null>(null);
+  // What is missing for an action, when it was asked for: said plainly, with the step that fixes it.
+  const [need, setNeed] = useState<{ action: "search" | "eve"; text: string; fix: { label: string; run: () => void } } | null>(null);
   const eve = useEveReadiness(instance, settings);
   const input = { ...passage, ...(instructions.trim() ? { instructions: instructions.trim() } : {}) };
+  const searchReady = settings.searchEnabled && Boolean(settings.searchBase);
+  const search = async () => {
+    if (!searchReady || !(await secretStatus("search")).saved) {
+      return setNeed({ action: "search", text: "Search this needs an AppPort Search installation: turn it on in Settings → Context, with its address and a key for this extension.", fix: { label: "Open Settings", run: () => go("#/settings") } });
+    }
+    setNeed(null); setBusy("search");
+    try { onDone(await searchThis(input, settings.searchBase)); } catch (e) { onError((e as Error).message); } finally { setBusy(null); }
+  };
+  const ask = async () => {
+    if (!eve.ready) {
+      const connect = !instance || /not reachable|Pair this extension|Connect a FeltKit/.test(eve.reason);
+      return setNeed({ action: "eve", text: `Ask EVE runs on your own FeltKit instance, with your model. ${eve.reason}`, fix: connect ? { label: instance ? "Open the extension's options (pair)" : "Connect an instance", run: openExtensionOptions } : { label: "Open Settings", run: () => go("#/settings") } });
+    }
+    setNeed(null); setBusy("eve");
+    try { onDone(await askEve(instance!, input, settings)); } catch (e) { onError((e as Error).message); } finally { setBusy(null); }
+  };
   return (
     <div className="generated" style={{ marginTop: 10 }} data-testid="passage-actions">
-      <div className="small"><b>Selected</b> [{clock(passage.start)}–{clock(passage.end)}]: “{passage.text.length > 160 ? passage.text.slice(0, 160) + "…" : passage.text}”</div>
+      <div className="row"><div className="small grow"><b>Selected</b> [{clock(passage.start)}–{clock(passage.end)}]: “{passage.text.length > 160 ? passage.text.slice(0, 160) + "…" : passage.text}”</div>{onClose ? <button className="btn" onClick={onClose} aria-label="Close">×</button> : null}</div>
       <input type="text" className="grow" style={{ width: "100%", margin: "6px 0" }} placeholder="Instructions (optional): “prioritize official documentation”" value={instructions} onChange={(e) => setInstructions(e.target.value)} aria-label="Instructions" />
       <div className="row">
-        <button className="btn" data-testid="search-this" disabled={busy || !settings.searchEnabled} title={settings.searchEnabled ? "AppPort/Search, no model" : "Turn on AppPort Search in Settings"} onClick={async () => { setBusy(true); try { onDone(await searchThis(input, settings.searchBase)); } catch (e) { onError((e as Error).message); } finally { setBusy(false); } }}>Search this</button>
-        <span className="small muted">Finds sources with AppPort/Search. No model. The transcript is not changed.</span>
+        <button className="btn" data-testid="search-this" disabled={busy !== null} title="AppPort Search, no model" onClick={() => void search()}>{busy === "search" ? "Searching…" : "Search this"}</button>
+        <span className="small muted">Finds sources with AppPort Search. No model.</span>
       </div>
       <div className="row" style={{ marginTop: 6 }}>
-        <button className="btn" data-testid="ask-eve" disabled={busy || !eve.ready} title={eve.reason} onClick={async () => { setBusy(true); try { onDone(await askEve(instance!, input, settings)); } catch (e) { onError((e as Error).message); } finally { setBusy(false); } }}>{busy ? "EVE is investigating…" : "Ask EVE about this"}</button>
-        <span className="small muted" data-testid="ask-eve-status">{eve.reason} The transcript is not changed.</span>
+        <button className="btn" data-testid="ask-eve" disabled={busy !== null} title={eve.reason} onClick={() => void ask()}>{busy === "eve" ? "EVE is investigating…" : "Ask EVE about this"}</button>
+        <span className="small muted" data-testid="ask-eve-status">{eve.ready ? eve.reason : "Investigates with your model, on your FeltKit instance."}</span>
       </div>
+      {need ? <div className="need small" data-testid={`need-${need.action}`}>{need.text} <button className="btn" onClick={need.fix.run}>{need.fix.label}</button></div> : null}
+      <p className="small muted" style={{ marginBottom: 0 }}>Neither changes the transcript; results are kept beside it.</p>
     </div>
   );
 }

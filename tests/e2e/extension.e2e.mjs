@@ -220,6 +220,17 @@ const segs = (app) => app.$$eval("[data-testid=live] [data-testid=segment], [dat
   const modelCache = await app.evaluate(async () => (await (await caches.open("transformers-cache")).keys()).map((r) => r.url));
   await app.screenshot({ path: join(OUT, "02-ready.png") });
 
+  // The extension's own "allow the microphone" page as the active tab is never captured: Start says so, and nothing
+  // starts (that page is silent; capturing it would record nothing of the meeting).
+  const helper = await ctx.newPage();
+  await helper.goto(`chrome-extension://${ID}/sidepanel.html#allow-microphone`);
+  await app.click("[data-testid=start]");
+  const ownPageRefusal = await app.waitForSelector(".notice.error", { timeout: 10000 }).then((e) => e.innerText());
+  assert.match(ownPageRefusal, /one of Felt Transcribe's own pages/);
+  assert.equal(await app.$("[data-testid=stop]"), null, "nothing started");
+  await helper.close();
+  await meeting.bringToFront();
+  await app.click(".notice.error >> text=Dismiss");
   await app.fill("input[aria-label=Title]", "E2E design review");
   // The meeting plays from its start now, whatever the model install took (a rate-limited download can outlast the clip).
   await meeting.evaluate(() => { const a = document.getElementById("a"); a.currentTime = 0; return a.play(); });
@@ -269,6 +280,21 @@ const segs = (app) => app.$$eval("[data-testid=live] [data-testid=segment], [dat
   log("engine:", JSON.stringify(engineWhileRecording?.engine), "lag", engineWhileRecording?.lagS);
   log(`reopened: still recording, ${afterReopen} segments (badge "${badge}")`);
   await app.screenshot({ path: join(OUT, "04-reopened.png") });
+  // Research while recording: a live line's Research button opens the passage actions. Neither action is set up yet
+  // (Search is configured later in this phase; the instance is not running): each says what is missing and offers
+  // the step that fixes it, instead of being a disabled button.
+  await app.click("[data-testid=live] [data-testid=research-line] >> nth=0");
+  await app.waitForSelector("[data-testid=live] ~ [data-testid=passage-actions], [data-testid=passage-actions]");
+  await app.click("[data-testid=search-this]");
+  const needSearch = await app.waitForSelector("[data-testid=need-search]").then((e) => e.innerText());
+  await app.click("[data-testid=ask-eve]");
+  const needEve = await app.waitForSelector("[data-testid=need-eve]").then((e) => e.innerText());
+  await app.screenshot({ path: join(OUT, "04b-live-research.png") });
+  assert.match(needSearch, /AppPort Search installation[\s\S]*Open Settings/);
+  assert.match(needEve, /your own FeltKit instance/);
+  const liveResearch = { stillRecording: Boolean(await app.$("[data-testid=stop]")), needSearch: needSearch.split("\n")[0], needEve: needEve.split("\n")[0] };
+  log("live research:", JSON.stringify(liveResearch));
+  await app.click("[data-testid=passage-actions] button[aria-label=Close]");
 
   // Pause / resume.
   await app.click("[data-testid=pause]");
@@ -384,7 +410,7 @@ const segs = (app) => app.$$eval("[data-testid=live] [data-testid=segment], [dat
     await app.screenshot({ path: join(OUT, "08-search-this.png"), fullPage: true });
   }
 
-  evidence.phases.online = { searchThis, engineWhileRecording: engineWhileRecording?.engine, lagWhileRecordingS: engineWhileRecording?.lagS, speakersDbfsBeforeCapture: levelBefore, speakersDbfsWhileCaptured: levelWhileCaptured, installMs, installAttempts, modelCache, startToRecordingMs: recordingAt - started, firstPartialMs: partialAt - recordingAt, firstFinalMs: finalAt - recordingAt, segmentsBeforeClose: beforeClose, segmentsAfterReopen: afterReopen, badgeWhileClosed: badge, audioPlayedS: audioPlayed - audioAtStart, stopMs, tabSegments: tab.length, micSegments: mic.length, tabWer, attribution, captureNotices, offscreenDocumentsAfterStop: offscreenAfter, badgeAfterStop: badgeAfter, vttCuesParsedByChromium: vttCues.length, summaryLabel, sampleTab: tab.slice(0, 3).map((s) => s.text), sampleMic: mic.slice(0, 2).map((s) => s.text) };
+  evidence.phases.online = { ownPageRefusal, liveResearch, searchThis, engineWhileRecording: engineWhileRecording?.engine, lagWhileRecordingS: engineWhileRecording?.lagS, speakersDbfsBeforeCapture: levelBefore, speakersDbfsWhileCaptured: levelWhileCaptured, installMs, installAttempts, modelCache, startToRecordingMs: recordingAt - started, firstPartialMs: partialAt - recordingAt, firstFinalMs: finalAt - recordingAt, segmentsBeforeClose: beforeClose, segmentsAfterReopen: afterReopen, badgeWhileClosed: badge, audioPlayedS: audioPlayed - audioAtStart, stopMs, tabSegments: tab.length, micSegments: mic.length, tabWer, attribution, captureNotices, offscreenDocumentsAfterStop: offscreenAfter, badgeAfterStop: badgeAfter, vttCuesParsedByChromium: vttCues.length, summaryLabel, sampleTab: tab.slice(0, 3).map((s) => s.text), sampleMic: mic.slice(0, 2).map((s) => s.text) };
   assert.ok(tab.length >= 5, "the tab was transcribed");
   assert.ok(mic.length >= 1, "the microphone was transcribed");
   assert.ok(afterReopen > beforeClose, "recording went on while the app was closed");

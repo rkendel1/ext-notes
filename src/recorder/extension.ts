@@ -30,10 +30,15 @@ export function extensionRecorder(): Recorder {
       if (o.tab) {
         // The meeting is the active tab of the browser window the person last used: the side panel's own window, or,
         // when the app is open in a tab or window of its own, the window behind it (never the app's own tab).
+        // Never one of this extension's own pages (its "allow the microphone" tab, the app opened in a tab): they are
+        // silent, and capturing one would record nothing of the meeting.
         const self = await chrome.tabs.getCurrent?.();
-        const pick = (tabs: Array<{ id?: number }>) => tabs.find((t) => t.id !== undefined && t.id !== self?.id);
-        const tab = pick(await chrome.tabs.query({ active: true, lastFocusedWindow: true, windowType: "normal" })) ?? pick(await chrome.tabs.query({ active: true, windowType: "normal" }));
-        if (!tab?.id) throw new Error("There is no browser tab to capture. Open the meeting in a tab first.");
+        const own = chrome.runtime.getURL("");
+        const ours = (t: { url?: string; pendingUrl?: string }) => [t.url, t.pendingUrl].some((u) => typeof u === "string" && u.startsWith(own));
+        const pick = (tabs: Array<{ id?: number; url?: string; pendingUrl?: string }>) => tabs.find((t) => t.id !== undefined && t.id !== self?.id && !ours(t));
+        const active = await chrome.tabs.query({ active: true, lastFocusedWindow: true, windowType: "normal" });
+        const tab = pick(active) ?? pick(await chrome.tabs.query({ active: true, windowType: "normal" }));
+        if (!tab?.id) throw new Error(active.some(ours) ? "The active tab is one of Felt Transcribe's own pages. Switch to your meeting's tab, then press Start." : "There is no browser tab to capture. Open the meeting in a tab first.");
         const r = await send<{ ok: boolean; streamId?: string; error?: string }>({ to: "background", type: "stream-id", tabId: tab.id });
         // Without a stream id (the toolbar button was not clicked on this tab), the offscreen document asks Chrome's
         // tab picker instead: "" means "use the picker".

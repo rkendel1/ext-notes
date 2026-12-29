@@ -1,11 +1,17 @@
 {
-  "when": "2026-12-29T15:20:48.054Z",
+  "when": "2026-12-29T15:53:01.991Z",
   "extensionId": "gdgkfjmhggagkenbkjmnfnkdgkdkjpno",
   "phases": {
     "online": {
+      "ownPageRefusal": "The active tab is one of Felt Transcribe's own pages. Switch to your meeting's tab, then press Start. Dismiss",
+      "liveResearch": {
+        "stillRecording": true,
+        "needSearch": "Search this needs an AppPort Search installation: turn it on in Settings → Context, with its address and a key for this extension. Open Settings",
+        "needEve": "Ask EVE runs on your own FeltKit instance, with your model. Choose a model in Settings → AI model. Open Settings"
+      },
       "searchThis": {
-        "label": "Search this · AppPort/Search (http://127.0.0.1:8787) · no model · 12/29/2026, 3:22:29 PM · done",
-        "query": "Query sent: should edited browser extension documentation",
+        "label": "Search this · AppPort/Search (http://127.0.0.1:8787) · no model · 12/29/2026, 3:54:45 PM · done",
+        "query": "Query sent: now edited browser extension documentation",
         "results": [
           {
             "title": "Browser extensions as a FeltKit host",
@@ -20,8 +26,16 @@
             "href": "http://127.0.0.1:8790/BROWSER-INFERENCE.html"
           },
           {
+            "title": "Migration: credential audience",
+            "href": "http://127.0.0.1:8790/MIGRATION-CREDENTIAL-AUDIENCE.html"
+          },
+          {
             "title": "Boundry as agent capability infrastructure: what exists, what's missing",
             "href": "http://127.0.0.1:8790/AGENT-CAPABILITY-INFRASTRUCTURE.html"
+          },
+          {
+            "title": "Post-quantum signatures (ML-DSA-65)",
+            "href": "http://127.0.0.1:8790/POST-QUANTUM-SIGNATURES.html"
           },
           {
             "title": "External integration architecture",
@@ -35,65 +49,65 @@
       },
       "engineWhileRecording": {
         "vadMsPerAudioS": 12,
-        "decodeMsPerAudioS": 346,
+        "decodeMsPerAudioS": 435,
         "finalsQueued": 0,
-        "partialsSkipped": 4,
+        "partialsSkipped": 7,
         "arrivedS": {
-          "mic": 34.4,
-          "tab": 34.4
+          "tab": 38,
+          "mic": 38
         }
       },
-      "lagWhileRecordingS": 0.1,
-      "speakersDbfsBeforeCapture": -49.4,
-      "speakersDbfsWhileCaptured": -40.7,
-      "installMs": 3852,
+      "lagWhileRecordingS": 20.96,
+      "speakersDbfsBeforeCapture": -49.5,
+      "speakersDbfsWhileCaptured": -40.9,
+      "installMs": 4377,
       "installAttempts": [
         "installed"
       ],
       "modelCache": [
         "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/config.json",
         "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/tokenizer_config.json?__transformersjs_cache_version=1",
-        "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/preprocessor_config.json",
         "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/generation_config.json",
+        "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/preprocessor_config.json",
         "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/tokenizer.json",
         "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/onnx/encoder_model_quantized.onnx",
         "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/onnx/decoder_model_merged_quantized.onnx"
       ],
-      "startToRecordingMs": 2392,
-      "firstPartialMs": 1309,
-      "firstFinalMs": 2315,
+      "startToRecordingMs": 2921,
+      "firstPartialMs": 1332,
+      "firstFinalMs": 1838,
       "segmentsBeforeClose": 4,
       "segmentsAfterReopen": 5,
       "badgeWhileClosed": "REC",
-      "audioPlayedS": 88.04728399999999,
-      "stopMs": 129,
+      "audioPlayedS": 88.02542199999999,
+      "stopMs": 125,
       "tabSegments": 11,
       "micSegments": 12,
       "tabWer": {
-        "wer": 0.44126984126984126,
-        "errors": 139,
+        "wer": 0.4793650793650794,
+        "errors": 151,
         "refWords": 315,
-        "hypWords": 264
+        "hypWords": 276
       },
       "attribution": {
-        "tabWerVsTabClip": 0.441,
-        "tabWerVsMicClip": 0.996,
-        "micWerVsMicClip": 0.626,
-        "micWerVsTabClip": 0.927
+        "tabWerVsTabClip": 0.479,
+        "tabWerVsMicClip": 1.024,
+        "micWerVsMicClip": 0.622,
+        "micWerVsTabClip": 0.943
       },
       "captureNotices": [],
       "offscreenDocumentsAfterStop": 0,
       "badgeAfterStop": "",
-      "vttCuesParsedByChromium": 49,
-      "summaryLabel": "Generated 12/29/2026, 3:22:28 PM · extractive-v1: sentences quoted from the transcript, terms counted in it, sources you selected. Not part of the transcript.",
+      "vttCuesParsedByChromium": 57,
+      "summaryLabel": "Generated 12/29/2026, 3:54:44 PM · extractive-v1: sentences quoted from the transcript, terms counted in it, sources you selected. Not part of the transcript.",
       "sampleTab": [
-        "I think we should do it, I mean.",
-        "I mean, I guess maybe we could have that as another thing of like, well, if you get speak, Cartesian, that someone talks a lot in a certain topic, and then if you, I don't know, click on that topic, you get.",
-        "Everything that's in that topic. Yeah, I mean, that's still another level further, I mean, we're not even there yet, you know, it's not all right. There's a pop of the spooky characterization yet. We have to first define what happens when you click on a user. With the speaker characterization first, but we cross on the other side. Yeah, I think it's certainly not big. So should we try to do a right-click when you're then?"
+        "I'm just gonna do it, I mean.",
+        "I mean, I guess maybe we could have that as another thing of like well, if you get speak, Currigation, that someone talks a lot in a certain topic, and then if you, I don't know, click on that topic, you'll get.",
+        "Everything that's in that topic. Yeah, I mean, that's still the level of further, I mean, we're not even there yet, you know, it's true. There's a pop of the studio characterization yet. We have to first define what happens when you click on a user. With the speaker characterization of the first before we cross on the other end, we can certainly have a bigger picture. So should we try to do a right-click when you're then?"
       ],
       "sampleMic": [
-        "So it's just how it's like, you know,",
-        "Mm, look at something else. Um, so could shrink down the size."
+        "Now, on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on",
+        "Look at the size issue because most of them have powered by triple A batteries but those can be quite bulky so I didn't know if you wanted to look at something else so we could shrink down the size"
       ]
     },
     "offline": {
@@ -137,7 +151,7 @@
         "wrappingKey": "CryptoKey extractable=false",
         "plaintextFound": false,
         "inApplicationData": false,
-        "feltdbRowsScanned": 46,
+        "feltdbRowsScanned": 47,
         "repointed": {
           "to": "http://127.0.0.1:9",
           "refusal": "This key was saved for http://127.0.0.1:8787; it is not sent to http://127.0.0.1:9. Save the key again for the new address. Dismiss",
@@ -145,8 +159,8 @@
         }
       },
       "offlineFetch": "refused: page.goto: net::ERR_NAME_NOT_RESOLVED at https://example.org/",
-      "segments": 6,
-      "tabSegments": 3,
+      "segments": 7,
+      "tabSegments": 4,
       "library": [
         "E2E offline",
         "E2E design review"
@@ -160,7 +174,7 @@
       "requestsByTheBrowserItself": [
         "POST accounts.google.com",
         "GET www.google.com",
-        "GET 127.0.0.1:35265",
+        "GET 127.0.0.1:44883",
         "POST accounts.google.com",
         "GET example.org",
         "POST accounts.google.com",
@@ -169,20 +183,20 @@
       ],
       "nonLocalRequestsSeenByPlaywright": [],
       "sample": [
-        "We want to advise issue because most of them how to buy triple A batteries the lows can be quite bulky so I didn't know if you wanted to look at something else so it could shrink down the size",
-        "I think we should do it. I mean, yeah.",
-        "I mean, I guess maybe we could have that as another thing of like well, if you get speak, Cartesian, that someone talks a lot in a certain topic, and then if you, I don't know, click on that topic, you get."
+        "I'm not sure what to look at the size issue because most of them have powered by triple A batteries. Those can be quite bulky. So I didn't know if you wanted to look at something else. So it could shrink down the size of",
+        "Yeah, yeah, I think we should do it, I mean.",
+        "I mean, I guess maybe we could have that as another thing of like, well, if you get to speak a character, you know that someone talks a lot in a certain topic, and then if you, I don't know, click on that topic, you'll get."
       ]
     },
     "reconnected": {
       "eve": {
-        "label": "Ask EVE · anthropic/claude-opus-5-6 · 12/29/2026, 3:23:30 PM · done",
-        "answer": "Scripted provider (no real model): the passage \"We want to advise issue because most of them how to buy triple A batteries the l\" is about what these sources describe. See Dependency policy and From a local app to production.",
+        "label": "Ask EVE · anthropic/claude-opus-5-6 · 12/29/2026, 3:55:46 PM · done",
+        "answer": "Scripted provider (no real model): the passage \"I'm not sure what to look at the size issue because most of them have powered by\" is about what these sources describe. See FeltKit product audit and Graphs: running it.",
         "citations": [
-          "Dependency policy — returned by research_search",
-          "From a local app to production — returned by research_search"
+          "FeltKit product audit — returned by research_search",
+          "Graphs: running it — returned by research_search"
         ],
-        "searched": "EVE searched: “We want to advise issue because most of” · on http://127.0.0.1:8771 · session wrun_01MB16CG15WEKC5KXAWWECR900",
+        "searched": "EVE searched: “I'm not sure what to look at the” · on http://127.0.0.1:8771 · session wrun_01MB187JG0Q26HSY60G905MH2R",
         "error": null
       },
       "askMs": 954,
@@ -202,7 +216,7 @@
         "withTheKey": 3
       },
       "instanceScan": {
-        "files": 276,
+        "files": 41,
         "holdingTheKey": 0,
         "logHoldsTheKey": false
       }

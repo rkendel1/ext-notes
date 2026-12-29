@@ -29,3 +29,12 @@ export function passageFromSelection(selection: Selection | null, meeting: Meeti
     ...(instructions?.trim() ? { instructions: instructions.trim() } : {}),
   };
 }
+
+/** The passage of one whole segment (a line's "Research" button), with the same context as a selection. */
+export function passageFromSegment(meeting: Meeting, segments: Segment[], segmentId: string): PassageInput | null {
+  const i = segments.findIndex((s) => s.id === segmentId);
+  if (i < 0 || !segments[i]!.text.trim()) return null;
+  const join = (list: Segment[]) => list.map((s) => s.text.trim()).filter(Boolean).join(" ");
+  const s = segments[i]!;
+  return { meetingId: meeting.id, meetingTitle: meeting.title, text: s.text.trim(), segmentIds: [s.id], start: s.start, end: s.end, context: { before: join(segments.slice(Math.max(0, i - 2), i)), after: join(segments.slice(i + 1, i + 3)) } };
+}

@@ -75,3 +75,6 @@ label.check { display: inline-flex; gap: 6px; align-items: center; }
 .generated .label { font-size: 12px; color: var(--warn); }
 .progress { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
 .progress > div { height: 100%; background: var(--accent); }
+.linkish { display: block; margin-top: 2px; padding: 0; border: 0; background: none; color: var(--accent, #6ab0ff); cursor: pointer; font: inherit; font-size: 11px; text-align: left; }
+.linkish:hover { text-decoration: underline; }
+.need { margin-top: 6px; padding: 8px 10px; border-left: 3px solid var(--accent, #6ab0ff); background: rgba(127,127,127,.08); border-radius: 4px; }
