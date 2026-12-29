@@ -37,3 +37,13 @@ test("a turn that ends without an answer is reported as such, with the reason", 
   assert.equal(read.answer, null);
   assert.match(read.failed!, /turn ended: failed|No model key/);
 });
+
+test("a line's Research button researches that line, with the lines around it as context", async () => {
+  const { passageFromSegment } = await import("../src/research/passage.js");
+  const meeting = { id: "m1", title: "Standup" } as never;
+  const segs = ["one", "two", "three", "four", "five"].map((t, i) => ({ id: `s${i}`, meetingId: "m1", source: "mic", start: i, end: i + 0.9, asrText: t, text: t, editedAt: null, model: "x", decodeMs: 0 })) as never[];
+  const p = passageFromSegment(meeting, segs as never, "s2")!;
+  assert.deepEqual([p.text, p.segmentIds, p.start, p.end], ["three", ["s2"], 2, 2.9]);
+  assert.deepEqual(p.context, { before: "one two", after: "four five" });
+  assert.equal(passageFromSegment(meeting, segs as never, "nope"), null);
+});

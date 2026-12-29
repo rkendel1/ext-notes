@@ -89,6 +89,48 @@ npx feltkit dev
 The instance reaches AppPort Search with its own key (`FELTKIT_CREDENTIAL_SEARCH`, and `RESEARCH_SEARCH_URL` outside
 development).
 
+## Try Search and Ask EVE
+
+Both are off until set up. While they aren't, pressing either button says what is missing and opens the step that
+fixes it. You can use them on the **live transcript while you record** (select lines, or press *Research* on a line)
+and on a saved transcript.
+
+**Search this** needs an AppPort Search installation:
+
+1. Create a browser key for this extension's origin: `chrome-extension://gdgkfjmhggagkenbkjmnfnkdgkdkjpno`. The ID
+   is fixed by `extension/identity.json`.
+2. In Settings → Context, turn Search on, then enter the installation's address and the key.
+
+**Ask EVE about this**, with a local instance:
+
+1. Run the application with its research agent on a fixed port:
+
+   ```bash
+   npx feltkit dev --port 8771
+   ```
+
+   For EVE to search, also set `FELTKIT_CREDENTIAL_SEARCH` to a server key of your Search installation
+   (`RESEARCH_SEARCH_URL` defaults to `http://127.0.0.1:8787` in development).
+2. Build the extension for that instance, then reload it in `chrome://extensions`:
+
+   ```bash
+   npm run build:extension -- --instance http://127.0.0.1:8771
+   ```
+
+3. Issue a pairing token. The instance must be running.
+
+   ```bash
+   npx feltkit session create --id me --role member --type user --label "my extension"
+   ```
+
+   Paste the token in the extension's options page under **Pair with a session token**.
+4. In Settings → AI model:
+   - save your Anthropic key;
+   - choose a model;
+   - tick **Also send this key to http://127.0.0.1:8771**.
+
+The key is lent to the instance for each session, and never reaches the agent.
+
 ## Commands
 
 | | |
@@ -134,7 +176,7 @@ Results are kept in `tests/evidence/`, with screenshots.
 - Encryption at rest does not protect keys from anyone with your browser profile's files, or from code running as
   the extension. See [docs/CREDENTIALS.md](docs/CREDENTIALS.md). Use a dedicated, spend-limited provider key.
 - "Ask EVE" has been run end to end with a scripted stand-in for the model (in the tests above). It has not been run
-  with a real model here.
+  here with a real model: the steps above use your real Anthropic key, which is the first real-model run.
 - On a deployed instance, pairing a person's extension needs a token from a sign-in; FeltKit cannot yet issue one
   without it (gap EXT-PAIR in FeltKit's docs/EXTENSION-HOSTS.md).
 - FeltKit is vendored (`vendor/`), built from the `claude/extension-local-host` branch of rkendel1/feltkit, until
