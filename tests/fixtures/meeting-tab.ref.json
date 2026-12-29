@@ -1,0 +1,324 @@
+{
+ "source": "edinburghcstr/ami ami-ihm-test-0.parquet mode=mix EN2002a 300.0-600.0s excerpt 30.0-120.0s",
+ "license": "AMI Meeting Corpus, CC BY 4.0 (https://groups.inf.ed.ac.uk/ami/corpus/license.shtml), via huggingface.co/datasets/edinburghcstr/ami",
+ "segments": [
+  {
+   "begin": 2.74,
+   "end": 3.21,
+   "speaker": "MEE071",
+   "text": "YEAH YEAH"
+  },
+  {
+   "begin": 3.3,
+   "end": 3.54,
+   "speaker": "MEE073",
+   "text": "RIGHT"
+  },
+  {
+   "begin": 3.87,
+   "end": 4.23,
+   "speaker": "FEO070",
+   "text": "YEAH WELL"
+  },
+  {
+   "begin": 4.08,
+   "end": 5.13,
+   "speaker": "FEO072",
+   "text": "I I THINK WE SHOULD DO IT"
+  },
+  {
+   "begin": 5.13,
+   "end": 5.55,
+   "speaker": "FEO072",
+   "text": "I MEAN"
+  },
+  {
+   "begin": 5.38,
+   "end": 6.48,
+   "speaker": "FEO070",
+   "text": "YEAH"
+  },
+  {
+   "begin": 6.48,
+   "end": 11.02,
+   "speaker": "FEO070",
+   "text": "I MEAN I GUESS MAYBE WE COULD HAVE THAT AS ANOTHER THING OF LIKE"
+  },
+  {
+   "begin": 11.02,
+   "end": 17.49,
+   "speaker": "FEO070",
+   "text": "WELL IF YOU GET THE SPEAKER CHARACTERISATION THAT SOMEONE S TALKS A LOT IN UH A CERTAIN TOPIC"
+  },
+  {
+   "begin": 17.49,
+   "end": 24.95,
+   "speaker": "FEO070",
+   "text": "AND THEN IF YOU I DON'T KNOW CLICK ON THAT TOPIC YOU GET EVERYTHING THAT'S IN THAT TOPIC OR WHATEVER"
+  },
+  {
+   "begin": 24.75,
+   "end": 27.13,
+   "speaker": "FEO072",
+   "text": "YEAH I MEAN THAT'S THAT'S STILL ANOTHER LEVEL FURTHER"
+  },
+  {
+   "begin": 24.95,
+   "end": 26.33,
+   "speaker": "FEO070",
+   "text": "AND IN THAT WAY BUT I DON'T KNOW"
+  },
+  {
+   "begin": 27.13,
+   "end": 28.49,
+   "speaker": "FEO072",
+   "text": "I MEAN WE'RE NOT EVEN THERE YET"
+  },
+  {
+   "begin": 28.49,
+   "end": 31.32,
+   "speaker": "FEO072",
+   "text": "YOU KNOW IT DOESN'T EVEN DOESN'T EVEN POP UP THE SPEAKER CHARACTERISATION YET"
+  },
+  {
+   "begin": 28.85,
+   "end": 29.5,
+   "speaker": "FEO070",
+   "text": "NO NO NO"
+  },
+  {
+   "begin": 29.5,
+   "end": 29.83,
+   "speaker": "FEO070",
+   "text": "YEAH"
+  },
+  {
+   "begin": 29.54,
+   "end": 29.86,
+   "speaker": "MEE071",
+   "text": "OH YEAH"
+  },
+  {
+   "begin": 31.32,
+   "end": 34.19,
+   "speaker": "FEO072",
+   "text": "Y WE HAVE TO FIRST DEFINE WHAT WHAT HAPPENS WHEN YOU CLICK ON A USER"
+  },
+  {
+   "begin": 34.43,
+   "end": 38.13,
+   "speaker": "MEE071",
+   "text": "WE HAVE TO HAVE A SPEAKER CHARACTERISATION FIRST BEFORE WE CROSS ANY OF THE OTHER BRIDGES"
+  },
+  {
+   "begin": 36.96,
+   "end": 37.98,
+   "speaker": "FEO072",
+   "text": "YEAH"
+  },
+  {
+   "begin": 37.39,
+   "end": 38.44,
+   "speaker": "MEE073",
+   "text": "YEAH"
+  },
+  {
+   "begin": 37.98,
+   "end": 39.33,
+   "speaker": "FEO072",
+   "text": "YES"
+  },
+  {
+   "begin": 38.13,
+   "end": 40.31,
+   "speaker": "MEE071",
+   "text": "SO YEAH THERE YOU GO"
+  },
+  {
+   "begin": 38.44,
+   "end": 39.14,
+   "speaker": "MEE073",
+   "text": "TRUE YEAH"
+  },
+  {
+   "begin": 39.33,
+   "end": 42.01,
+   "speaker": "FEO072",
+   "text": "SO SHOULD WE TRY TRY TO DO A RIGHT CLICK WHEN YOU THEN"
+  },
+  {
+   "begin": 44.72,
+   "end": 45.49,
+   "speaker": "MEE071",
+   "text": "YEAH"
+  },
+  {
+   "begin": 45.49,
+   "end": 45.98,
+   "speaker": "MEE071",
+   "text": "ALRIGHT"
+  },
+  {
+   "begin": 45.98,
+   "end": 46.28,
+   "speaker": "MEE071",
+   "text": "WHY NOT"
+  },
+  {
+   "begin": 46.27,
+   "end": 46.43,
+   "speaker": "FEO070",
+   "text": "YEAH"
+  },
+  {
+   "begin": 46.29,
+   "end": 48.44,
+   "speaker": "MEE073",
+   "text": "IS THAT JUST FROM THE MAIN MAIN WINDOW"
+  },
+  {
+   "begin": 47.93,
+   "end": 48.14,
+   "speaker": "FEO072",
+   "text": "SORRY"
+  },
+  {
+   "begin": 48.12,
+   "end": 49.41,
+   "speaker": "MEE071",
+   "text": "EVEN IF ONLY ONE THING COMES UP"
+  },
+  {
+   "begin": 48.44,
+   "end": 55.3,
+   "speaker": "MEE073",
+   "text": "IS THAT IS THAT FROM ANY PARTICULAR WINDOW LIKE IF WE WANNA SORTA GET LIKE IF WE WERE ON THE USERS VERSUS LIKE TOPIC OR SOMETHING"
+  },
+  {
+   "begin": 55.3,
+   "end": 57.86,
+   "speaker": "MEE073",
+   "text": "HAVE A RIGHT CLICK FROM FOR THESE VARIOUS THINGS TO YEAH"
+  },
+  {
+   "begin": 55.7,
+   "end": 56.86,
+   "speaker": "FEO072",
+   "text": "YEAH"
+  },
+  {
+   "begin": 56.86,
+   "end": 57.53,
+   "speaker": "FEO072",
+   "text": "YES"
+  },
+  {
+   "begin": 57.53,
+   "end": 57.86,
+   "speaker": "FEO072",
+   "text": "WAIT"
+  },
+  {
+   "begin": 57.86,
+   "end": 61.2,
+   "speaker": "FEO072",
+   "text": "YEAH THERE'S A SECOND THING ABOUT THE TOPICS THE TOPIC WINDOW"
+  },
+  {
+   "begin": 61.2,
+   "end": 68.59,
+   "speaker": "FEO072",
+   "text": "WE WANNA SOMEHOW CLICK BE ABLE TO CLICK ON A TOPIC AND IT POPS UP WITH ALL THE MEETINGS THAT CONTAIN THAT"
+  },
+  {
+   "begin": 67.67,
+   "end": 69.03,
+   "speaker": "MEE073",
+   "text": "RIGHT YEAH"
+  },
+  {
+   "begin": 68.18,
+   "end": 68.42,
+   "speaker": "FEO070",
+   "text": "YEAH"
+  },
+  {
+   "begin": 68.59,
+   "end": 69.55,
+   "speaker": "FEO072",
+   "text": "YEAH"
+  },
+  {
+   "begin": 69.03,
+   "end": 69.22,
+   "speaker": "MEE073",
+   "text": "YEP"
+  },
+  {
+   "begin": 69.55,
+   "end": 72.78,
+   "speaker": "FEO072",
+   "text": "SO WE COULD DO THAT IN A SIMILAR WAY DO IT RIGHT CLICK AS WELL"
+  },
+  {
+   "begin": 70.01,
+   "end": 71.43,
+   "speaker": "MEE071",
+   "text": "OKAY"
+  },
+  {
+   "begin": 71.43,
+   "end": 74.98,
+   "speaker": "MEE071",
+   "text": "SO AND SO THIS LOT IS FOR UM"
+  },
+  {
+   "begin": 72.28,
+   "end": 73.05,
+   "speaker": "MEE073",
+   "text": "OKAY YEAH"
+  },
+  {
+   "begin": 72.78,
+   "end": 75.0,
+   "speaker": "FEO072",
+   "text": "AND TO HAVE A DIFFERENT MENU FOR OUR"
+  },
+  {
+   "begin": 74.26,
+   "end": 75.82,
+   "speaker": "MEE073",
+   "text": "NOW IT'S CONSISTENT THROUGHOUT"
+  },
+  {
+   "begin": 75.82,
+   "end": 76.71,
+   "speaker": "MEE073",
+   "text": "SO YEAH"
+  },
+  {
+   "begin": 76.15,
+   "end": 76.49,
+   "speaker": "FEO072",
+   "text": "YEAH"
+  },
+  {
+   "begin": 76.91,
+   "end": 78.09,
+   "speaker": "MEE071",
+   "text": "ON THE T SPEAKER"
+  },
+  {
+   "begin": 79.63,
+   "end": 81.28,
+   "speaker": "FEO072",
+   "text": "SO YEAH"
+  },
+  {
+   "begin": 80.33,
+   "end": 81.81,
+   "speaker": "MEE071",
+   "text": "AND THEN THIS LOT IS ON TH"
+  }
+ ]
+}

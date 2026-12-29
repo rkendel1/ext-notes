@@ -1,0 +1,24 @@
+node_modules/
+dist/
+.feltkit/
+.feltkit-platform/
+# Credentials and local deployment state: environment files (FELTKIT_*, FELTDB_* keys), and what
+# `feltdb init-managed` / `feltdb managed keys` write if this app later moves to Managed FeltDB.
+# Never commit.
+.env
+.env.*
+!.env.example
+.feltdb/
+*.app/
+public/ort/
+public/models/
+tests/evidence/*.json
+!tests/evidence/e2e-results.json
+tests/evidence/offline-netlog.json
+tests/evidence/e2e-run.log
+tests/evidence/export.*
+tests/evidence/offline-export.srt
+tests/evidence/fail-*.png
+public/app/
+.output/
+.eve/

@@ -1,0 +1,225 @@
+{
+  "when": "2026-12-29T15:20:48.054Z",
+  "extensionId": "gdgkfjmhggagkenbkjmnfnkdgkdkjpno",
+  "phases": {
+    "online": {
+      "searchThis": {
+        "label": "Search this · AppPort/Search (http://127.0.0.1:8787) · no model · 12/29/2026, 3:22:29 PM · done",
+        "query": "Query sent: should edited browser extension documentation",
+        "results": [
+          {
+            "title": "Browser extensions as a FeltKit host",
+            "href": "http://127.0.0.1:8790/EXTENSION-HOSTS.html"
+          },
+          {
+            "title": "Surfaces and invocations",
+            "href": "http://127.0.0.1:8790/INVOCATIONS.html"
+          },
+          {
+            "title": "Running a model in Studio's browser",
+            "href": "http://127.0.0.1:8790/BROWSER-INFERENCE.html"
+          },
+          {
+            "title": "Boundry as agent capability infrastructure: what exists, what's missing",
+            "href": "http://127.0.0.1:8790/AGENT-CAPABILITY-INFRASTRUCTURE.html"
+          },
+          {
+            "title": "External integration architecture",
+            "href": "http://127.0.0.1:8790/EXTERNAL-INTEGRATION-ARCHITECTURE.html"
+          },
+          {
+            "title": "Using Boundry from other applications: audit and plan (2026-12-22)",
+            "href": "http://127.0.0.1:8790/EXTERNAL-REACH-AUDIT-2026-12-22.html"
+          }
+        ]
+      },
+      "engineWhileRecording": {
+        "vadMsPerAudioS": 12,
+        "decodeMsPerAudioS": 346,
+        "finalsQueued": 0,
+        "partialsSkipped": 4,
+        "arrivedS": {
+          "mic": 34.4,
+          "tab": 34.4
+        }
+      },
+      "lagWhileRecordingS": 0.1,
+      "speakersDbfsBeforeCapture": -49.4,
+      "speakersDbfsWhileCaptured": -40.7,
+      "installMs": 3852,
+      "installAttempts": [
+        "installed"
+      ],
+      "modelCache": [
+        "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/config.json",
+        "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/tokenizer_config.json?__transformersjs_cache_version=1",
+        "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/preprocessor_config.json",
+        "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/generation_config.json",
+        "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/tokenizer.json",
+        "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/onnx/encoder_model_quantized.onnx",
+        "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/onnx/decoder_model_merged_quantized.onnx"
+      ],
+      "startToRecordingMs": 2392,
+      "firstPartialMs": 1309,
+      "firstFinalMs": 2315,
+      "segmentsBeforeClose": 4,
+      "segmentsAfterReopen": 5,
+      "badgeWhileClosed": "REC",
+      "audioPlayedS": 88.04728399999999,
+      "stopMs": 129,
+      "tabSegments": 11,
+      "micSegments": 12,
+      "tabWer": {
+        "wer": 0.44126984126984126,
+        "errors": 139,
+        "refWords": 315,
+        "hypWords": 264
+      },
+      "attribution": {
+        "tabWerVsTabClip": 0.441,
+        "tabWerVsMicClip": 0.996,
+        "micWerVsMicClip": 0.626,
+        "micWerVsTabClip": 0.927
+      },
+      "captureNotices": [],
+      "offscreenDocumentsAfterStop": 0,
+      "badgeAfterStop": "",
+      "vttCuesParsedByChromium": 49,
+      "summaryLabel": "Generated 12/29/2026, 3:22:28 PM · extractive-v1: sentences quoted from the transcript, terms counted in it, sources you selected. Not part of the transcript.",
+      "sampleTab": [
+        "I think we should do it, I mean.",
+        "I mean, I guess maybe we could have that as another thing of like, well, if you get speak, Cartesian, that someone talks a lot in a certain topic, and then if you, I don't know, click on that topic, you get.",
+        "Everything that's in that topic. Yeah, I mean, that's still another level further, I mean, we're not even there yet, you know, it's not all right. There's a pop of the spooky characterization yet. We have to first define what happens when you click on a user. With the speaker characterization first, but we cross on the other side. Yeah, I think it's certainly not big. So should we try to do a right-click when you're then?"
+      ],
+      "sampleMic": [
+        "So it's just how it's like, you know,",
+        "Mm, look at something else. Um, so could shrink down the size."
+      ]
+    },
+    "offline": {
+      "requestsToTheStoppedInstance": 3,
+      "otherFailedRequests": [],
+      "recovered": {
+        "title": "E2E design review",
+        "segmentsBefore": 23,
+        "segmentsAfterRestart": 23,
+        "editKept": true
+      },
+      "storage": {
+        "databases": [
+          "felt-transcribe",
+          "feltdb:feltkit-app-felt-transcribe"
+        ],
+        "feltdb": "feltdb:feltkit-app-felt-transcribe",
+        "rowsPerCollection": {
+          "__indexes__": 5,
+          "_feltdb.state_contract": 1,
+          "_feltkit_collections": 5,
+          "_feltkit_migrations": 1,
+          "meetings": 1,
+          "preferences": 1,
+          "research": 1,
+          "segments": 23,
+          "summaries": 1
+        },
+        "legacyStores": {
+          "meetings": 0,
+          "segments": 0,
+          "summaries": 0,
+          "research": 0
+        }
+      },
+      "keyCheck": {
+        "storedKeys": [
+          "keystore.secret.search",
+          "keystore.wrapping-key"
+        ],
+        "wrappingKey": "CryptoKey extractable=false",
+        "plaintextFound": false,
+        "inApplicationData": false,
+        "feltdbRowsScanned": 46,
+        "repointed": {
+          "to": "http://127.0.0.1:9",
+          "refusal": "This key was saved for http://127.0.0.1:8787; it is not sent to http://127.0.0.1:9. Save the key again for the new address. Dismiss",
+          "requestsThere": 0
+        }
+      },
+      "offlineFetch": "refused: page.goto: net::ERR_NAME_NOT_RESOLVED at https://example.org/",
+      "segments": 6,
+      "tabSegments": 3,
+      "library": [
+        "E2E offline",
+        "E2E design review"
+      ],
+      "externalHostsInNetLog": [
+        "accounts.google.com",
+        "www.google.com",
+        "google.com"
+      ],
+      "nonLocalRequestsByTheExtension": [],
+      "requestsByTheBrowserItself": [
+        "POST accounts.google.com",
+        "GET www.google.com",
+        "GET 127.0.0.1:35265",
+        "POST accounts.google.com",
+        "GET example.org",
+        "POST accounts.google.com",
+        "POST accounts.google.com",
+        "POST accounts.google.com"
+      ],
+      "nonLocalRequestsSeenByPlaywright": [],
+      "sample": [
+        "We want to advise issue because most of them how to buy triple A batteries the lows can be quite bulky so I didn't know if you wanted to look at something else so it could shrink down the size",
+        "I think we should do it. I mean, yeah.",
+        "I mean, I guess maybe we could have that as another thing of like well, if you get speak, Cartesian, that someone talks a lot in a certain topic, and then if you, I don't know, click on that topic, you get."
+      ]
+    },
+    "reconnected": {
+      "eve": {
+        "label": "Ask EVE · anthropic/claude-opus-5-6 · 12/29/2026, 3:23:30 PM · done",
+        "answer": "Scripted provider (no real model): the passage \"We want to advise issue because most of them how to buy triple A batteries the l\" is about what these sources describe. See Dependency policy and From a local app to production.",
+        "citations": [
+          "Dependency policy — returned by research_search",
+          "From a local app to production — returned by research_search"
+        ],
+        "searched": "EVE searched: “We want to advise issue because most of” · on http://127.0.0.1:8771 · session wrun_01MB16CG15WEKC5KXAWWECR900",
+        "error": null
+      },
+      "askMs": 954,
+      "instance": "http://127.0.0.1:8771",
+      "modelKey": {
+        "requestsWithIt": 4,
+        "destinations": [
+          "https://api.anthropic.com",
+          "http://127.0.0.1:8771"
+        ],
+        "console": 0,
+        "inApplicationData": false,
+        "plaintextInKeyStore": false
+      },
+      "provider": {
+        "requests": 3,
+        "withTheKey": 3
+      },
+      "instanceScan": {
+        "files": 276,
+        "holdingTheKey": 0,
+        "logHoldsTheKey": false
+      }
+    }
+  },
+  "keyTrail": {
+    "requestsWithKey": 1,
+    "destinations": [
+      "http://127.0.0.1:8787"
+    ],
+    "consoleMessagesWithKey": 0,
+    "originsSeen": [
+      "null",
+      "https://huggingface.co",
+      "https://us.aws.cdn.hf.co",
+      "http://127.0.0.1:8771",
+      "http://127.0.0.1:8787"
+    ]
+  }
+}
