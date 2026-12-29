@@ -5,6 +5,7 @@
  */
 import { SearchClient, SearchApiError } from "@appport/search/client";
 import type { SourceRef } from "../store/db";
+import { redact } from "../ai/sealed";
 
 export interface SearchConfig { baseUrl: string; apiKey: string }
 
@@ -39,7 +40,9 @@ export async function searchContext(cfg: SearchConfig, q: string, limit = 10): P
     }));
     return { results, ...(out.coverage?.note || out.notice ? { notice: out.coverage?.note ?? out.notice } : {}) };
   } catch (e) {
-    if (e instanceof SearchApiError) throw new Error(`AppPort Search refused the query (${e.status} ${e.code}): ${e.message}`);
-    throw new Error(`AppPort Search is not reachable at ${cfg.baseUrl}: ${(e as Error).message}`);
+    // What the server answered is shown to the person and kept with a research artifact: never with the key in it,
+    // even if the server echoed it back.
+    if (e instanceof SearchApiError) throw new Error(redact(`AppPort Search refused the query (${e.status} ${e.code}): ${e.message}`, [cfg.apiKey]));
+    throw new Error(redact(`AppPort Search is not reachable at ${cfg.baseUrl}: ${(e as Error).message}`, [cfg.apiKey]));
   }
 }

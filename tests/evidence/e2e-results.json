@@ -1,11 +1,11 @@
 {
-  "when": "2026-12-29T05:21:57.550Z",
+  "when": "2026-12-29T14:21:50.756Z",
   "extensionId": "gdgkfjmhggagkenbkjmnfnkdgkdkjpno",
   "phases": {
     "online": {
       "searchThis": {
-        "label": "Search this · AppPort/Search (http://127.0.0.1:8787) · no model · 12/29/2026, 5:23:35 AM · done",
-        "query": "Query sent: now i'm size issue because snow powered triple batteries lows quite bulky didn't wanted else good drink down edited browser extension documentation",
+        "label": "Search this · AppPort/Search (http://127.0.0.1:8787) · no model · 12/29/2026, 2:23:29 PM · done",
+        "query": "Query sent: now i'm sure whether want size issue because most triple batteries those quite bulky didn't else shrink down edited browser extension documentation",
         "results": [
           {
             "title": "Browser extensions as a FeltKit host",
@@ -22,6 +22,10 @@
           {
             "title": "Running a model in Studio's browser",
             "href": "http://127.0.0.1:8790/BROWSER-INFERENCE.html"
+          },
+          {
+            "title": "Authorization timestamps",
+            "href": "http://127.0.0.1:8790/AUTHORIZATION-TIMESTAMPS.html"
           },
           {
             "title": "External applications",
@@ -42,74 +46,70 @@
           {
             "title": "Sign in with GitHub and Google, with nothing to register",
             "href": "http://127.0.0.1:8790/SIGN-IN-BROKER.html"
-          },
-          {
-            "title": "OAuth 2.0 credentials for integrations",
-            "href": "http://127.0.0.1:8790/OAUTH-CREDENTIALS.html"
           }
         ]
       },
       "engineWhileRecording": {
-        "vadMsPerAudioS": 10,
-        "decodeMsPerAudioS": 403,
+        "vadMsPerAudioS": 12,
+        "decodeMsPerAudioS": 420,
         "finalsQueued": 0,
-        "partialsSkipped": 8,
+        "partialsSkipped": 12,
         "arrivedS": {
-          "tab": 52.8,
-          "mic": 52.8
+          "tab": 48.6,
+          "mic": 48.6
         }
       },
       "lagWhileRecordingS": 0,
-      "speakersDbfsBeforeCapture": -45.6,
-      "speakersDbfsWhileCaptured": -38.7,
-      "installMs": 3878,
+      "speakersDbfsBeforeCapture": -43.6,
+      "speakersDbfsWhileCaptured": -38.5,
+      "installMs": 4385,
       "installAttempts": [
         "installed"
       ],
       "modelCache": [
         "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/config.json",
         "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/preprocessor_config.json",
-        "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/generation_config.json",
-        "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/tokenizer_config.json?__transformersjs_cache_version=1",
         "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/tokenizer.json",
+        "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/tokenizer_config.json?__transformersjs_cache_version=1",
+        "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/generation_config.json",
         "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/onnx/encoder_model_quantized.onnx",
         "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/onnx/decoder_model_merged_quantized.onnx"
       ],
-      "startToRecordingMs": 2901,
-      "firstPartialMs": 207,
-      "firstFinalMs": 13892,
+      "startToRecordingMs": 2900,
+      "firstPartialMs": 822,
+      "firstFinalMs": 13918,
       "segmentsBeforeClose": 2,
       "segmentsAfterReopen": 8,
       "badgeWhileClosed": "REC",
-      "audioPlayedS": 83.311448,
-      "stopMs": 837,
+      "audioPlayedS": 82.611801,
+      "stopMs": 844,
       "tabSegments": 10,
       "micSegments": 10,
       "tabWer": {
-        "wer": 0.4888888888888889,
-        "errors": 154,
+        "wer": 0.546031746031746,
+        "errors": 172,
         "refWords": 315,
-        "hypWords": 249
+        "hypWords": 239
       },
       "attribution": {
-        "tabWerVsTabClip": 0.489,
-        "tabWerVsMicClip": 0.972,
-        "micWerVsMicClip": 0.516,
-        "micWerVsTabClip": 0.927
+        "tabWerVsTabClip": 0.546,
+        "tabWerVsMicClip": 0.957,
+        "micWerVsMicClip": 0.406,
+        "micWerVsTabClip": 0.93
       },
       "captureNotices": [],
       "offscreenDocumentsAfterStop": 0,
       "badgeAfterStop": "",
-      "vttCuesParsedByChromium": 47,
-      "summaryLabel": "Generated 12/29/2026, 5:23:34 AM · extractive-v1: sentences quoted from the transcript, terms counted in it, sources you selected. Not part of the transcript.",
+      "vttCuesParsedByChromium": 46,
+      "summaryLabel": "Generated 12/29/2026, 2:23:29 PM · extractive-v1: sentences quoted from the transcript, terms counted in it, sources you selected. Not part of the transcript.",
       "sampleTab": [
-        "That's another thing of like well, if you get speak, Currigation that someone talks a lot in a certain topic, and then if you, I don't know, click on that topic, you get.",
-        "I don't think that's in that topic. Yeah, I mean, that's still another level further, I mean, we're not even there yet, you know, you don't know. The top of the Speaker characterization yet, we have to first define what happens when you click on a user. With the Speaker characterization first before we cross on the other end, we're just going to be out being it. So should we try to do a right-click when you're then?",
-        "Yeah, I like why that's not just for the main."
+        "Like well, if you get speak, Cartesian, that someone talks a lot in a certain topic, and then if you, I don't know, click on that topic, you get.",
+        "And we think that's in that topic. Yeah, and that's still the level of further, I mean, we're not even there yet, you know, talking about the public, the spooky characterization yet. We have to first define what happens when you click on a user. With the speaker characterization first before we cross on the other end, we're just going to be happy. So should we try to do a right-click when you're then?",
+        "Yeah, alright, why not start this from the mean?"
       ],
       "sampleMic": [
-        "Now I'm not going to look at the size issue because no snow powered by triple A batteries. The lows can be quite bulky. So I didn't know if you wanted to look at something else so good to drink down the size.",
-        "I'm not a contraction. I'm toject to ask a question. There's that appropriate. You say we should play Bash. She's a small other cat. I'm no, no. If you look at most remote controls, they're quite chunky. And that's because of the size of the batteries. They have to be."
+        "Now, I'm I'm not sure whether we want to look at the size issue, because most of them have had by triple A batteries, but those can be quite bulky. So I, I didn't know if you were to look at something else. Um, so could shrink down the size.",
+        "I'm not a contraction. I'm not an object to ask the question. There's that appropriate. You say we should play, but she's a small other character. I'm no, no. If you look at, if you look at most remote controls, they're quite, they're quite chunky, and that's because of the size of the batteries they have to be."
       ]
     },
     "offline": {
@@ -151,11 +151,16 @@
         "wrappingKey": "CryptoKey extractable=false",
         "plaintextFound": false,
         "inApplicationData": false,
-        "feltdbRowsScanned": 44
+        "feltdbRowsScanned": 44,
+        "repointed": {
+          "to": "http://127.0.0.1:9",
+          "refusal": "This key was saved for http://127.0.0.1:8787; it is not sent to http://127.0.0.1:9. Save the key again for the new address. Dismiss",
+          "requestsThere": 0
+        }
       },
       "offlineFetch": "refused: page.goto: net::ERR_NAME_NOT_RESOLVED at https://example.org/",
       "segments": 7,
-      "tabSegments": 4,
+      "tabSegments": 3,
       "library": [
         "E2E offline",
         "E2E design review"
@@ -169,7 +174,7 @@
       "requestsByTheBrowserItself": [
         "POST accounts.google.com",
         "GET www.google.com",
-        "GET 127.0.0.1:39169",
+        "GET 127.0.0.1:43807",
         "POST accounts.google.com",
         "GET example.org",
         "POST accounts.google.com",
@@ -178,10 +183,23 @@
       ],
       "nonLocalRequestsSeenByPlaywright": [],
       "sample": [
-        "Sure we want to look at the size issue because most of them have badly triple-apex trees the lows can be quite bulky so i i didn't have a few ones to look at something else um so we could shrink down the size",
-        "Yeah, yeah. I think we should do it, haven't we? Yeah.",
-        "I mean, I guess maybe we could have that as another thing of like well, if you get speak, Currig Station, that someone talks a lot in a certain topic, and then if you, I don't know, click on that topic, you get."
+        "So we want to go to the point of the",
+        "I, I think we should do it, I mean.",
+        "Most of the other two plate batteries the those can be quite bulky so i i didn't know if you wanted to look at something else um so it could shrink down the size"
       ]
     }
+  },
+  "keyTrail": {
+    "requestsWithKey": 1,
+    "destinations": [
+      "http://127.0.0.1:8787"
+    ],
+    "consoleMessagesWithKey": 0,
+    "originsSeen": [
+      "null",
+      "https://huggingface.co",
+      "https://us.aws.cdn.hf.co",
+      "http://127.0.0.1:8787"
+    ]
   }
 }

@@ -3,7 +3,7 @@
  * never a stale hard-coded list). The key comes from the key store and goes only to that provider.
  */
 import Anthropic from "@anthropic-ai/sdk";
-import { readSecret } from "./keystore";
+import { useSecret } from "./keystore";
 
 export interface ModelChoice { id: string; label: string; createdAt?: string }
 
@@ -42,7 +42,6 @@ export const keyService = (providerId: string) => `model.${providerId}`;
 
 /** The models the person's key can use, from the provider. */
 export async function modelsFor(providerId: string): Promise<ModelChoice[]> {
-  const key = await readSecret(keyService(providerId));
-  if (!key) throw new Error("Save a key for this provider first.");
-  return providerById(providerId).listModels(key);
+  const provider = providerById(providerId);
+  return useSecret(keyService(providerId), provider.origin, (key) => provider.listModels(key));
 }

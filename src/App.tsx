@@ -15,7 +15,7 @@ import { searchContext, type ContextResult } from "./context/search";
 import { Archive } from "./archive";
 import { FeltKitProvider } from "@feltdb/feltkit/react";
 import type { FeltKitClient } from "./host";
-import { readSecret, removeSecret, saveSecret, secretStatus } from "./ai/keystore";
+import { removeSecret, saveSecret, secretStatus, useSecret } from "./ai/keystore";
 import { PROVIDERS, keyService, modelsFor, providerById, type ModelChoice } from "./ai/providers";
 import { passageFromSelection } from "./research/passage";
 import { searchThis } from "./research/search-this";
@@ -322,7 +322,7 @@ function ContextPanel({ meeting, segments, summaries, settings, onSaved, onError
           <p className="small muted">Search your AppPort Search installation ({settings.searchBase}) for related material. Only the query below is sent.</p>
           <div className="row">
             <input type="text" className="grow" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search query" />
-            <button className="btn" disabled={busy || !q.trim()} onClick={async () => { setBusy(true); try { const r = await searchContext({ baseUrl: settings.searchBase, apiKey: (await readSecret("search")) ?? "" }, q.trim()); setResults(r.results); setNotice(r.notice); setPicked(new Set()); } catch (e) { onError((e as Error).message); } finally { setBusy(false); } }}>Search</button>
+            <button className="btn" disabled={busy || !q.trim()} onClick={async () => { setBusy(true); try { const r = await useSecret("search", settings.searchBase, (apiKey) => searchContext({ baseUrl: settings.searchBase, apiKey }, q.trim())); setResults(r.results); setNotice(r.notice); setPicked(new Set()); } catch (e) { onError((e as Error).message); } finally { setBusy(false); } }}>Search</button>
           </div>
           {notice ? <p className="small muted">{notice}</p> : null}
           {results ? (
@@ -382,7 +382,7 @@ function SettingsView({ settings, update, onError }: { settings: UserSettings; u
         <p className="small muted">AppPort Search is a search service you run yourself. When on, a meeting's page can search it for related documents and resources; nothing is sent unless you press Search.</p>
         {field("Use AppPort Search", <input type="checkbox" checked={settings.searchEnabled} onChange={(e) => void update({ searchEnabled: e.target.checked })} />)}
         {field("Address", <input type="url" className="grow" placeholder="http://127.0.0.1:8787" value={settings.searchBase} onChange={(e) => void update({ searchBase: e.target.value.trim().replace(/\/+$/, "") })} />)}
-        <SecretField service="search" label="API key" placeholder="app_live_…" />
+        <SecretField service="search" label="API key" placeholder="app_live_…" destination={settings.searchBase} />
         <p className="small muted">Use a read-only browser key issued for this extension's origin ({location.origin}).</p>
       </section>
       <ModelSettings settings={settings} update={update} onError={onError} />
@@ -409,9 +409,13 @@ function AllowMicrophone() {
   );
 }
 
-/** A key the person enters once. Afterwards only "saved" and its last 4 characters are shown; it can be replaced or removed. */
-function SecretField({ service, label, placeholder, onChange }: { service: string; label: string; placeholder: string; onChange?: (saved: boolean) => void }) {
-  const [status, setStatus] = useState<{ saved: boolean; hint?: string; savedAt?: number } | null>(null);
+/**
+ * A key the person enters once, for one destination. Afterwards only "saved", its last 4 characters and where it is
+ * sent are shown; it can be replaced or removed. A key is saved only once its destination is known.
+ */
+function SecretField({ service, label, placeholder, destination, onChange }: { service: string; label: string; placeholder: string; destination: string; onChange?: (saved: boolean) => void }) {
+  const [status, setStatus] = useState<{ saved: boolean; hint?: string; savedAt?: number; origin?: string } | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
   const [value, setValue] = useState("");
   const [editing, setEditing] = useState(false);
   const refresh = useCallback(() => { void secretStatus(service).then((st) => { setStatus(st); onChange?.(st.saved); }); }, [service, onChange]);
@@ -423,14 +427,16 @@ function SecretField({ service, label, placeholder, onChange }: { service: strin
       {status.saved && !editing ? (
         <>
           <span className="pill">Saved ••••{status.hint}</span>
+          {status.origin ? <span className="small muted">sent only to {status.origin}</span> : null}
           <button className="btn" onClick={() => setEditing(true)}>Replace</button>
           <button className="btn danger" onClick={() => void removeSecret(service).then(refresh)}>Remove</button>
         </>
       ) : (
         <>
           <input type="password" className="grow" placeholder={placeholder} value={value} autoComplete="off" onChange={(e) => setValue(e.target.value)} aria-label={label} />
-          <button className="btn primary" disabled={!value.trim()} onClick={() => void saveSecret(service, value).then(() => { setValue(""); setEditing(false); refresh(); })}>Save</button>
+          <button className="btn primary" disabled={!value.trim() || !destination} title={destination ? `Sent only to ${destination}` : "Enter the address first"} onClick={() => void saveSecret(service, value, destination).then(() => { setValue(""); setEditing(false); setProblem(null); refresh(); }, (e) => setProblem((e as Error).message))}>Save</button>
           {editing ? <button className="btn" onClick={() => { setValue(""); setEditing(false); }}>Cancel</button> : null}
+          {problem ? <span className="small error" role="alert">{problem}</span> : null}
         </>
       )}
     </div>
@@ -465,7 +471,7 @@ function ModelSettings({ settings, update, onError }: { settings: UserSettings; 
           {PROVIDERS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
         </select>
       </label>
-      <SecretField service={keyService(provider.id)} label="API key" placeholder={provider.keyHint} onChange={onKey} />
+      <SecretField service={keyService(provider.id)} label="API key" placeholder={provider.keyHint} destination={provider.origin} onChange={onKey} />
       <label className="row"><span style={{ minWidth: 150 }}>Model</span>
         <select value={settings.modelId} disabled={!models?.length} onChange={(e) => void update({ modelId: e.target.value })} aria-label="Model">
           {!models ? <option value="">{keySaved ? (loading ? "Loading models…" : "No models") : "Save a key to list models"}</option> : models.map((m) => <option key={m.id} value={m.id}>{m.label} ({m.id})</option>)}

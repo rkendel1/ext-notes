@@ -28,9 +28,11 @@ export async function loadSettings(): Promise<UserSettings> {
   // Settings from before they were application data, kept in this browser; a key never becomes a preference.
   const legacy = Object.keys(stored).length ? null : ((await legacySettings()) as (Partial<UserSettings> & { searchKey?: string }) | null);
   const merged = { ...(legacy ?? {}), ...stored };
-  if (merged.searchKey) {
+  // A key kept in plain settings by an early version moves to the key store, bound to the address it was used with;
+  // with no address it cannot be bound and is dropped (the person enters it again).
+  if (merged.searchKey && merged.searchBase) {
     const { saveSecret } = await import("../ai/keystore");
-    await saveSecret("search", merged.searchKey);
+    await saveSecret("search", merged.searchKey, merged.searchBase).catch(() => undefined);
   }
   delete merged.searchKey;
   const settings = { ...DEFAULT_USER_SETTINGS, ...merged };

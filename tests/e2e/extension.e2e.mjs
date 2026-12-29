@@ -40,6 +40,22 @@ const CHROMIUM = process.env.CHROMIUM ?? "/opt/pw-browsers/chromium-1243/chrome-
 const log = (...a) => console.log(`[${new Date().toISOString().slice(11, 19)}]`, ...a);
 const evidence = { when: new Date().toISOString(), extensionId: ID, phases: {} };
 let phase1 = null; // what phase 1 recorded, to find again after the browser restarts
+/**
+ * Where the Search key went (E2E_SEARCH_KEY), watched in the side panel of both phases: every request carrying it
+ * (in a header or the body, as given or base64), every console message containing it, and every request's origin.
+ */
+const keyTrail = { requestsWithKey: [], consoleWithKey: [], origins: new Set() };
+const carriesKey = (text) => { const k = process.env.E2E_SEARCH_KEY; return Boolean(k && text && (text.includes(k) || text.includes(Buffer.from(k).toString("base64")))); };
+function watchKey(app) {
+  app.on("request", async (r) => {
+    let origin = "";
+    try { origin = new URL(r.url()).origin; } catch { return; }
+    keyTrail.origins.add(origin);
+    const headers = await r.allHeaders().catch(() => ({}));
+    if (carriesKey(JSON.stringify(headers)) || carriesKey(r.postData() ?? "")) keyTrail.requestsWithKey.push({ origin, method: r.method(), path: new URL(r.url()).pathname });
+  });
+  app.on("console", (m) => { if (carriesKey(m.text())) keyTrail.consoleWithKey.push(m.type()); });
+}
 
 /**
  * What the extension's storage holds, read in one of its pages: the application's FeltDB database (rows per
@@ -136,6 +152,7 @@ async function openApp(ctx, sw, meeting) {
   app.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   app.on("worker", (w) => w.on("console", (m) => m.type() === "error" && log("worker:", m.text())));
   if (process.env.E2E_DEBUG) app.on("console", (m) => log("app:", m.type(), m.text().slice(0, 300)));
+  watchKey(app);
   await app.waitForSelector("h1:has-text('Felt Transcribe')", { timeout: 20000 });
   return { app, errors };
 }
@@ -272,6 +289,7 @@ const segs = (app) => app.$$eval("[data-testid=live] [data-testid=segment], [dat
     const path = join(OUT, `export.${f.toLowerCase()}`);
     await d.saveAs(path);
     files[f] = readFileSync(path, "utf8");
+    assert.ok(!carriesKey(files[f]), `the ${f} export does not contain the key`);
   }
   const json = JSON.parse(files.JSON);
   assert.equal(json.format, "felt-transcribe.transcript/1");
@@ -398,6 +416,19 @@ const segs = (app) => app.$$eval("[data-testid=live] [data-testid=segment], [dat
     assert.equal(keyCheck.inApplicationData, false, "no part of the key is in the application's data");
     assert.equal(keyCheck.plaintextFound, false, "the key is not stored in plaintext anywhere");
     assert.equal(keyCheck.wrappingKey, "CryptoKey extractable=false");
+    // The address is changed (by the person, or by anything that can change settings): the key is refused for the
+    // new address before it is opened, and nothing is sent there.
+    const elsewhere = "http://127.0.0.1:9";
+    await app.fill("input[type=url]", elsewhere);
+    await app.waitForSelector("[data-testid=secret-search] >> text=sent only to http://127.0.0.1:8787");
+    await app.click("text=Transcripts");
+    await app.click("[data-testid=library] li >> text=E2E offline");
+    await app.fill("input[aria-label='Search query']", "release");
+    await app.click("button:text-is('Search')");
+    const refusal = await app.waitForSelector(".notice.error", { timeout: 10000 }).then((e) => e.innerText());
+    keyCheck.repointed = { to: elsewhere, refusal: refusal.split("\n")[0], requestsThere: [...keyTrail.origins].filter((o) => o === elsewhere).length };
+    assert.match(refusal, /saved for http:\/\/127\.0\.0\.1:8787; it is not sent to http:\/\/127\.0\.0\.1:9/);
+    assert.equal(keyCheck.repointed.requestsThere, 0, "nothing was sent to the new address");
   }
   await ctx.close();
   // Every host name any part of the browser looked up or tried to connect to, from the NetLog.
@@ -416,6 +447,12 @@ const segs = (app) => app.$$eval("[data-testid=live] [data-testid=segment], [dat
   const external = [...hosts].filter((h) => h && !["127.0.0.1", "localhost", ID, "example.org", "~notfound"].includes(h));
   // Every request Playwright saw from a page or worker, except this test's own reachability probe (a plain tab).
   const extensionRequests = requests.filter((u) => !u.startsWith("chrome-extension://") && !u.startsWith(`http://127.0.0.1`) && !u.startsWith("data:") && !u.startsWith("blob:") && u !== "https://example.org/");
+  if (process.env.E2E_SEARCH_KEY) {
+    const destinations = [...new Set(keyTrail.requestsWithKey.map((r) => r.origin))];
+    evidence.keyTrail = { requestsWithKey: keyTrail.requestsWithKey.length, destinations, consoleMessagesWithKey: keyTrail.consoleWithKey.length, originsSeen: [...keyTrail.origins].filter((o) => !o.startsWith("chrome-extension:")) };
+    assert.deepEqual(destinations, [process.env.E2E_SEARCH_BASE ?? "http://127.0.0.1:8787"], "the key went to its Search installation and nowhere else");
+    assert.equal(keyTrail.consoleWithKey.length, 0, "no console message contains the key");
+  }
   evidence.phases.offline = { recovered, storage, keyCheck, offlineFetch, segments: all.length, tabSegments: all.filter((s) => s.source === "tab").length, library, externalHostsInNetLog: external, nonLocalRequestsByTheExtension: byExtension, requestsByTheBrowserItself: byBrowser, nonLocalRequestsSeenByPlaywright: extensionRequests, sample: all.slice(0, 3).map((s) => s.text) };
   assert.match(offlineFetch, /refused/, "the network really is unreachable");
   assert.ok(all.filter((s) => s.source === "tab").length >= 3, "transcribed offline");
