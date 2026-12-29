@@ -7,6 +7,7 @@
  */
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import type { SourceId } from "../engine/protocol";
+import type { ResearchArtifact } from "../research/types";
 
 export interface Meeting {
   id: string;
@@ -69,16 +70,20 @@ interface Schema extends DBSchema {
   segments: { key: string; value: Segment; indexes: { meeting: string } };
   summaries: { key: string; value: Summary; indexes: { meeting: string } };
   settings: { key: string; value: unknown };
+  research: { key: string; value: ResearchArtifact; indexes: { meeting: string } };
 }
 
 let dbp: Promise<IDBPDatabase<Schema>> | null = null;
 export function db(): Promise<IDBPDatabase<Schema>> {
-  return (dbp ??= openDB<Schema>("felt-transcribe", 1, {
-    upgrade(d) {
-      d.createObjectStore("meetings", { keyPath: "id" }).createIndex("startedAt", "startedAt");
-      d.createObjectStore("segments", { keyPath: "id" }).createIndex("meeting", "meetingId");
-      d.createObjectStore("summaries", { keyPath: "id" }).createIndex("meeting", "meetingId");
-      d.createObjectStore("settings");
+  return (dbp ??= openDB<Schema>("felt-transcribe", 2, {
+    upgrade(d, oldVersion) {
+      if (oldVersion < 1) {
+        d.createObjectStore("meetings", { keyPath: "id" }).createIndex("startedAt", "startedAt");
+        d.createObjectStore("segments", { keyPath: "id" }).createIndex("meeting", "meetingId");
+        d.createObjectStore("summaries", { keyPath: "id" }).createIndex("meeting", "meetingId");
+        d.createObjectStore("settings");
+      }
+      if (oldVersion < 2) d.createObjectStore("research", { keyPath: "id" }).createIndex("meeting", "meetingId");
     },
   }));
 }
@@ -109,8 +114,8 @@ export async function putSummary(s: Summary) { await (await db()).put("summaries
 /** Deletes a meeting and everything recorded or generated for it. */
 export async function deleteMeeting(id: string) {
   const d = await db();
-  const tx = d.transaction(["meetings", "segments", "summaries"], "readwrite");
-  for (const store of ["segments", "summaries"] as const) for (const key of await tx.objectStore(store).index("meeting").getAllKeys(id)) await tx.objectStore(store).delete(key);
+  const tx = d.transaction(["meetings", "segments", "summaries", "research"], "readwrite");
+  for (const store of ["segments", "summaries", "research"] as const) for (const key of await tx.objectStore(store).index("meeting").getAllKeys(id)) await tx.objectStore(store).delete(key);
   await tx.objectStore("meetings").delete(id);
   await tx.done;
 }
@@ -124,3 +129,8 @@ export async function storageEstimate(): Promise<{ usage: number; quota: number;
   const e = await navigator.storage?.estimate?.();
   return { usage: e?.usage ?? 0, quota: e?.quota ?? 0, persisted: (await navigator.storage?.persisted?.()) ?? false };
 }
+
+export async function researchOf(meetingId: string): Promise<ResearchArtifact[]> {
+  return (await (await db()).getAllFromIndex("research", "meeting", meetingId)).sort((a, b) => b.createdAt - a.createdAt);
+}
+export async function putResearch(a: ResearchArtifact) { await (await db()).put("research", a); }

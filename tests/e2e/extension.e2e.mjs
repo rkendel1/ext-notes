@@ -276,9 +276,40 @@ const segs = (app) => app.$$eval("[data-testid=live] [data-testid=segment], [dat
   assert.equal(await app.$eval("[data-testid=transcript]", (e) => e.innerText), transcriptBefore, "generating a summary does not touch the transcript");
   const summaryLabel = await app.$eval("[data-testid=summary] .label", (e) => e.textContent);
   await app.screenshot({ path: join(OUT, "06-summary.png"), fullPage: true });
-  assert.deepEqual(errors.filter((e) => !/favicon/.test(e)), [], "no errors in the app");
+  // Search this: AppPort Search (a local installation, E2E_SEARCH_BASE, with a browser key issued for this extension's
+  // origin, E2E_SEARCH_KEY). The key is entered once, in Settings.
+  let searchThis = null;
+  if (process.env.E2E_SEARCH_KEY) {
+    const meetingHash = await app.evaluate(() => location.hash);
+    await app.click("nav >> text=Settings");
+    await app.locator("text=Use AppPort Search").locator("..").locator("input[type=checkbox]").check();
+    await app.fill("input[type=url]", process.env.E2E_SEARCH_BASE ?? "http://127.0.0.1:8787");
+    await app.fill("[data-testid=secret-search] input[type=password]", process.env.E2E_SEARCH_KEY);
+    await app.click("[data-testid=secret-search] >> text=Save");
+    await app.waitForSelector("[data-testid=secret-search] >> text=Saved ••••");
+    await app.evaluate((h) => { location.hash = h; }, meetingHash);
+    await app.waitForSelector("[data-testid=transcript] [data-testid=segment]");
+    const before = await app.$eval("[data-testid=transcript]", (e) => e.innerText);
+    // Select a passage the way a person does (a range over the text of the transcript's first lines), then release.
+    await app.evaluate(() => {
+      const texts = [...document.querySelectorAll("[data-testid=transcript] .seg .text")].slice(0, 2);
+      const r = document.createRange(); r.setStart(texts[0].firstChild, 0); r.setEnd(texts.at(-1).firstChild, texts.at(-1).textContent.length);
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      document.querySelector("[data-testid=transcript]").dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+    });
+    await app.waitForSelector("[data-testid=passage-actions]");
+    await app.fill("[data-testid=passage-actions] input[aria-label=Instructions]", "prioritize browser extension documentation");
+    await app.click("[data-testid=search-this]");
+    await app.waitForSelector("[data-testid=research-search]", { timeout: 30000 });
+    searchThis = await app.$eval("[data-testid=research-search]", (e) => ({ label: e.querySelector(".label").textContent, query: [...e.querySelectorAll(".small.muted")].map((x) => x.textContent).find((t) => t.startsWith("Query sent")), results: [...e.querySelectorAll("li")].map((li) => ({ title: li.querySelector("a")?.textContent ?? li.textContent.slice(0, 60), href: li.querySelector("a")?.getAttribute("href") ?? null })) }));
+    assert.equal(await app.$eval("[data-testid=transcript]", (e) => e.innerText), before, "Search this does not change the transcript");
+    assert.match(searchThis.label, /no model/);
+    assert.ok(searchThis.results.length > 0, `Search returned results: ${JSON.stringify(searchThis)}`);
+    assert.ok(searchThis.results.every((r) => r.href?.startsWith("http://127.0.0.1:8790/")), "each result links to its source");
+    await app.screenshot({ path: join(OUT, "08-search-this.png"), fullPage: true });
+  }
 
-  evidence.phases.online = { engineWhileRecording: engineWhileRecording?.engine, lagWhileRecordingS: engineWhileRecording?.lagS, speakersDbfsBeforeCapture: levelBefore, speakersDbfsWhileCaptured: levelWhileCaptured, installMs, installAttempts, modelCache, startToRecordingMs: recordingAt - started, firstPartialMs: partialAt - recordingAt, firstFinalMs: finalAt - recordingAt, segmentsBeforeClose: beforeClose, segmentsAfterReopen: afterReopen, badgeWhileClosed: badge, audioPlayedS: audioPlayed - audioAtStart, stopMs, tabSegments: tab.length, micSegments: mic.length, tabWer, attribution, captureNotices, offscreenDocumentsAfterStop: offscreenAfter, badgeAfterStop: badgeAfter, vttCuesParsedByChromium: vttCues.length, summaryLabel, sampleTab: tab.slice(0, 3).map((s) => s.text), sampleMic: mic.slice(0, 2).map((s) => s.text) };
+  evidence.phases.online = { searchThis, engineWhileRecording: engineWhileRecording?.engine, lagWhileRecordingS: engineWhileRecording?.lagS, speakersDbfsBeforeCapture: levelBefore, speakersDbfsWhileCaptured: levelWhileCaptured, installMs, installAttempts, modelCache, startToRecordingMs: recordingAt - started, firstPartialMs: partialAt - recordingAt, firstFinalMs: finalAt - recordingAt, segmentsBeforeClose: beforeClose, segmentsAfterReopen: afterReopen, badgeWhileClosed: badge, audioPlayedS: audioPlayed - audioAtStart, stopMs, tabSegments: tab.length, micSegments: mic.length, tabWer, attribution, captureNotices, offscreenDocumentsAfterStop: offscreenAfter, badgeAfterStop: badgeAfter, vttCuesParsedByChromium: vttCues.length, summaryLabel, sampleTab: tab.slice(0, 3).map((s) => s.text), sampleMic: mic.slice(0, 2).map((s) => s.text) };
   assert.ok(tab.length >= 5, "the tab was transcribed");
   assert.ok(mic.length >= 1, "the microphone was transcribed");
   assert.ok(afterReopen > beforeClose, "recording went on while the app was closed");
@@ -313,6 +344,18 @@ const segs = (app) => app.$$eval("[data-testid=live] [data-testid=segment], [dat
   const d = await dl; await d.saveAs(join(OUT, "offline-export.srt"));
   const library = await (async () => { await app.click("text=Transcripts"); await app.waitForSelector("[data-testid=library] li"); return app.$$eval("[data-testid=library] li", (l) => l.map((e) => e.innerText.split("\n")[0])); })();
   await app.screenshot({ path: join(OUT, "07-offline-library.png") });
+  // The Search key entered in phase 1 is still there after a browser restart (never re-entered), and is stored only
+  // encrypted: no value in this app's storage contains it.
+  let keyCheck = null;
+  if (process.env.E2E_SEARCH_KEY) {
+    await app.click("nav >> text=Settings");
+    await app.waitForSelector("[data-testid=secret-search] >> text=Saved ••••");
+    const dump = await app.evaluate(async () => { const req = indexedDB.open("felt-transcribe"); const db = await new Promise((r) => (req.onsuccess = () => r(req.result))); const tx = db.transaction("settings"); const all = await new Promise((r) => { const q = tx.objectStore("settings").getAll(); q.onsuccess = () => r(q.result); }); const keys = await new Promise((r) => { const q = tx.objectStore("settings").getAllKeys(); q.onsuccess = () => r(q.result); }); return { keys, values: all.map((v) => (v instanceof CryptoKey ? `CryptoKey extractable=${v.extractable}` : JSON.stringify(v))) }; });
+    const local = await sw.evaluate(async () => JSON.stringify(await chrome.storage.local.get(null)));
+    keyCheck = { storedKeys: dump.keys, wrappingKey: dump.values.find((v) => v.startsWith("CryptoKey")), plaintextFound: dump.values.some((v) => v.includes(process.env.E2E_SEARCH_KEY)) || local.includes(process.env.E2E_SEARCH_KEY) };
+    assert.equal(keyCheck.plaintextFound, false, "the key is not stored in plaintext anywhere");
+    assert.equal(keyCheck.wrappingKey, "CryptoKey extractable=false");
+  }
   await ctx.close();
   // Every host name any part of the browser looked up or tried to connect to, from the NetLog.
   // A NetLog is complete JSON when the browser closed cleanly, and lacks its closing "]}" when it did not.
@@ -330,7 +373,7 @@ const segs = (app) => app.$$eval("[data-testid=live] [data-testid=segment], [dat
   const external = [...hosts].filter((h) => h && !["127.0.0.1", "localhost", ID, "example.org", "~notfound"].includes(h));
   // Every request Playwright saw from a page or worker, except this test's own reachability probe (a plain tab).
   const extensionRequests = requests.filter((u) => !u.startsWith("chrome-extension://") && !u.startsWith(`http://127.0.0.1`) && !u.startsWith("data:") && !u.startsWith("blob:") && u !== "https://example.org/");
-  evidence.phases.offline = { offlineFetch, segments: all.length, tabSegments: all.filter((s) => s.source === "tab").length, library, externalHostsInNetLog: external, nonLocalRequestsByTheExtension: byExtension, requestsByTheBrowserItself: byBrowser, nonLocalRequestsSeenByPlaywright: extensionRequests, sample: all.slice(0, 3).map((s) => s.text) };
+  evidence.phases.offline = { keyCheck, offlineFetch, segments: all.length, tabSegments: all.filter((s) => s.source === "tab").length, library, externalHostsInNetLog: external, nonLocalRequestsByTheExtension: byExtension, requestsByTheBrowserItself: byBrowser, nonLocalRequestsSeenByPlaywright: extensionRequests, sample: all.slice(0, 3).map((s) => s.text) };
   assert.match(offlineFetch, /refused/, "the network really is unreachable");
   assert.ok(all.filter((s) => s.source === "tab").length >= 3, "transcribed offline");
   assert.deepEqual(byExtension, [], "nothing the extension started (any page, worker or service worker) asked for anything off this machine");

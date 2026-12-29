@@ -43,3 +43,9 @@ test("summary: highlights are verbatim transcript sentences in spoken order; ter
   const none = await summarize("m", segments, []);
   assert.ok(none.terms.every((t) => t.sourceIds.length === 0), "without context, nothing is attributed to a source");
 });
+
+test("search results' HTML-escaped titles are shown as text", async () => {
+  const { decodeEntities } = await import("../src/context/search.js");
+  assert.equal(decodeEntities("Running a model in Studio&#x27;s browser &amp; more &#39;x&#39; &lt;b&gt;"), "Running a model in Studio's browser & more 'x' <b>");
+  assert.equal(decodeEntities("&unknown; stays"), "&unknown; stays");
+});

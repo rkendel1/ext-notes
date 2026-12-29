@@ -1,66 +1,127 @@
 {
-  "when": "2026-12-29T04:01:22.582Z",
+  "when": "2026-12-29T04:20:22.237Z",
   "extensionId": "gdgkfjmhggagkenbkjmnfnkdgkdkjpno",
   "phases": {
     "online": {
+      "searchThis": {
+        "label": "Search this · AppPort/Search (http://127.0.0.1:8787) · no model · 12/29/2026, 4:22:00 AM · done",
+        "query": "Query sent: another well speak criterion someone talks certain topic don't click you'll edited browser extension documentation",
+        "results": [
+          {
+            "title": "Browser extensions as a FeltKit host",
+            "href": "http://127.0.0.1:8790/EXTENSION-HOSTS.html"
+          },
+          {
+            "title": "Surfaces and invocations",
+            "href": "http://127.0.0.1:8790/INVOCATIONS.html"
+          },
+          {
+            "title": "Running a model in Studio&#x27;s browser",
+            "href": "http://127.0.0.1:8790/BROWSER-INFERENCE.html"
+          },
+          {
+            "title": "FeltKit product audit",
+            "href": "http://127.0.0.1:8790/PRODUCT-AUDIT.html"
+          },
+          {
+            "title": "Boundry as agent capability infrastructure: what exists, what&#x27;s missing",
+            "href": "http://127.0.0.1:8790/AGENT-CAPABILITY-INFRASTRUCTURE.html"
+          },
+          {
+            "title": "OAuth 2.0 credentials for integrations",
+            "href": "http://127.0.0.1:8790/OAUTH-CREDENTIALS.html"
+          },
+          {
+            "title": "Cross-product capability composition: two-instance proof",
+            "href": "http://127.0.0.1:8790/CROSS-PRODUCT-CAPABILITY-PROOF.html"
+          },
+          {
+            "title": "capabilities@1 parity: FeltKit&#x27;s runtime and AppBoundry",
+            "href": "http://127.0.0.1:8790/CAPABILITIES-PARITY.html"
+          },
+          {
+            "title": "External integration architecture",
+            "href": "http://127.0.0.1:8790/EXTERNAL-INTEGRATION-ARCHITECTURE.html"
+          },
+          {
+            "title": "Using Boundry from other applications: audit and plan (2026-12-22)",
+            "href": "http://127.0.0.1:8790/EXTERNAL-REACH-AUDIT-2026-12-22.html"
+          }
+        ]
+      },
       "engineWhileRecording": {
         "vadMsPerAudioS": 10,
-        "decodeMsPerAudioS": 379,
+        "decodeMsPerAudioS": 385,
         "finalsQueued": 0,
-        "partialsSkipped": 7,
+        "partialsSkipped": 11,
         "arrivedS": {
-          "tab": 38.1,
-          "mic": 38.1
+          "tab": 54.1,
+          "mic": 54.1
         }
       },
       "lagWhileRecordingS": 0,
       "speakersDbfsBeforeCapture": -46.9,
-      "speakersDbfsWhileCaptured": -42,
-      "installMs": 3893,
+      "speakersDbfsWhileCaptured": -38.5,
+      "installMs": 3885,
       "installAttempts": [
         "installed"
       ],
-      "modelHosts": [
-        "127.0.0.1:41625"
+      "modelCache": [
+        "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/config.json",
+        "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/generation_config.json",
+        "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/preprocessor_config.json",
+        "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/tokenizer_config.json?__transformersjs_cache_version=1",
+        "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/tokenizer.json",
+        "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/onnx/encoder_model_quantized.onnx",
+        "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/onnx/decoder_model_merged_quantized.onnx"
       ],
-      "startToRecordingMs": 2356,
-      "firstPartialMs": 809,
-      "firstFinalMs": 2317,
-      "segmentsBeforeClose": 3,
-      "segmentsAfterReopen": 6,
+      "startToRecordingMs": 2354,
+      "firstPartialMs": 299,
+      "firstFinalMs": 14889,
+      "segmentsBeforeClose": 1,
+      "segmentsAfterReopen": 7,
       "badgeWhileClosed": "REC",
-      "audioPlayedS": 83.376137,
-      "stopMs": 841,
+      "audioPlayedS": 83.36525599999999,
+      "stopMs": 1367,
       "tabSegments": 10,
-      "micSegments": 11,
+      "micSegments": 9,
       "tabWer": {
-        "wer": 0.5111111111111111,
-        "errors": 161,
+        "wer": 0.4857142857142857,
+        "errors": 153,
         "refWords": 315,
-        "hypWords": 247
+        "hypWords": 245
       },
       "attribution": {
-        "tabWerVsTabClip": 0.511,
-        "tabWerVsMicClip": 0.972,
-        "micWerVsMicClip": 0.508,
-        "micWerVsTabClip": 0.917
+        "tabWerVsTabClip": 0.486,
+        "tabWerVsMicClip": 0.961,
+        "micWerVsMicClip": 0.602,
+        "micWerVsTabClip": 0.921
       },
       "captureNotices": [],
       "offscreenDocumentsAfterStop": 0,
       "badgeAfterStop": "",
-      "vttCuesParsedByChromium": 53,
-      "summaryLabel": "Generated 12/29/2026, 4:02:59 AM · extractive-v1: sentences quoted from the transcript, terms counted in it, sources you selected. Not part of the transcript.",
+      "vttCuesParsedByChromium": 45,
+      "summaryLabel": "Generated 12/29/2026, 4:21:59 AM · extractive-v1: sentences quoted from the transcript, terms counted in it, sources you selected. Not part of the transcript.",
       "sampleTab": [
-        "That is another thing of like well, if you get speak, Currig station, that someone talks a lot in a certain topic, and then if you, I don't know, click on that topic, he'll get.",
-        "Everything that's in that topic. Yeah, I mean, that's still another level further. I mean, we're not even there yet, you know, you're talking about the pop of the speaker characterization yet. We have to first define what happens when you click on a user. With the speaker characterization first, before we cross on the other, yeah, we're just starting out being it. So should we try to do a right click when you're in?",
-        "Yeah, I might wind up touches from the mean."
+        "Have that as another thing of like well, if you get speak, Criterion, that someone talks a lot in a certain topic, and then if you, I don't know, click on that topic, you'll get.",
+        "Everything that's in that topic. Yeah, I mean, that's still another level further. I mean, we're not eating that yet, you know. Yeah, we're not. A couple of the speaker characters, actually, we have to first define what happens when you click on a user. With that, we speak with characterisation first before we cross on the other end. Yeah, I think it's totally upbeat. So should we try to do a right-click when you're then?",
+        "Yeah, I might wind up touches from the main."
       ],
       "sampleMic": [
-        "Now all of them.",
-        "Um, but not we. We. We. like we could. Most of them howd by triple A batteries, but those can be quite bulky. So I, I didn't know if you wanted to look at something else. Um, so we could shrink down the size."
+        "I'm not a contraction. I'm not an object to ask a question. I'm not a appropriate. You say we should play Bash. She's a small or the cat. I'm no, no. If you look at, if you look at most remote controls, they're quite chunky, and that's because of the size of the batteries. They have to be.",
+        "Obviously this sounds nice to fit those batteries. Should be a little bit smaller, should be a little bit bigger. Well you can get the sauce circular round ones. I'm just wondering about par consumption and how much you need to send the data across and"
       ]
     },
     "offline": {
+      "keyCheck": {
+        "storedKeys": [
+          "keystore.secret.search",
+          "keystore.wrapping-key",
+          "user"
+        ],
+        "wrappingKey": "CryptoKey extractable=false",
+        "plaintextFound": false
+      },
       "offlineFetch": "refused: page.goto: net::ERR_NAME_NOT_RESOLVED at https://example.org/",
       "segments": 7,
       "tabSegments": 4,
@@ -73,11 +134,22 @@
         "www.google.com",
         "google.com"
       ],
+      "nonLocalRequestsByTheExtension": [],
+      "requestsByTheBrowserItself": [
+        "POST accounts.google.com",
+        "GET www.google.com",
+        "GET 127.0.0.1:35329",
+        "POST accounts.google.com",
+        "GET example.org",
+        "POST accounts.google.com",
+        "POST accounts.google.com",
+        "POST accounts.google.com"
+      ],
       "nonLocalRequestsSeenByPlaywright": [],
       "sample": [
-        "I'm not whether we want to look at the size issue because most of how I triple A batteries, but those can be quite bulky. So I didn't know if you wanted to look at something else. So it could shrink down the size.",
-        "Yeah, yeah, I think we should do it. I mean, yeah.",
-        "I mean, I guess maybe we could have that as another thing of like, well, if you get to speak a character, you know that someone talks a lot in a certain topic, and then if you, I don't know, click on that topic, you'll get."
+        "But whether we want to size issue because most of them have powered by triple A batteries, but those can be quite bulky. So I didn't know if you wanted to look at something else. So it could shrink down size.",
+        "I think we should do it. I mean.",
+        "I mean, I guess maybe we could have that as another thing of like well, if you get speak, Currigation, that someone talks a lot in a certain topic. And then if you, I don't know, click on that topic, you'll get."
       ]
     }
   }

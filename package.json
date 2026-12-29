@@ -27,6 +27,7 @@
     "prebuild:extension": "node scripts/copy-runtime.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@appport/search": "^0.1.0",
     "@feltdb/feltkit": "file:vendor/feltdb-feltkit-0.6.15-local-host.tgz",
     "@huggingface/transformers": "^4.4.0",

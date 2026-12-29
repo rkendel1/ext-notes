@@ -11,16 +11,26 @@ export interface UserSettings {
   /** AppPort Search: off unless the person turns it on and gives an address. */
   searchEnabled: boolean;
   searchBase: string;
-  searchKey: string;
+  /** The research agent's model: a provider and one of the models it lists (its key is in the key store). */
+  modelProvider: string;
+  modelId: string;
   /** Days to keep meetings; 0 keeps them until deleted. */
   retentionDays: number;
   consentAcknowledged: boolean;
 }
 
-export const DEFAULT_USER_SETTINGS: UserSettings = { model: DEFAULT_SETTINGS.model, partials: true, agc: true, micByDefault: true, searchEnabled: false, searchBase: "", searchKey: "", retentionDays: 0, consentAcknowledged: false };
+export const DEFAULT_USER_SETTINGS: UserSettings = { model: DEFAULT_SETTINGS.model, partials: true, agc: true, micByDefault: true, searchEnabled: false, searchBase: "", modelProvider: "anthropic", modelId: "", retentionDays: 0, consentAcknowledged: false };
 
 export async function loadSettings(): Promise<UserSettings> {
-  return { ...DEFAULT_USER_SETTINGS, ...(await getSetting<Partial<UserSettings>>("user", {})) };
+  const stored = await getSetting<Partial<UserSettings> & { searchKey?: string }>("user", {});
+  // Earlier versions kept the Search key in plain settings: move it into the key store, once.
+  if (stored.searchKey) {
+    const { saveSecret } = await import("../ai/keystore");
+    await saveSecret("search", stored.searchKey);
+    delete stored.searchKey;
+    await setSetting("user", stored);
+  }
+  return { ...DEFAULT_USER_SETTINGS, ...stored };
 }
 export async function saveSettings(s: UserSettings) { await setSetting("user", s); }
 

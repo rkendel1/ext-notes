@@ -18,3 +18,4 @@ tests/evidence/offline-netlog.json
 tests/evidence/e2e-run.log
 tests/evidence/export.*
 tests/evidence/offline-export.srt
+tests/evidence/fail-*.png

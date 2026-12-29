@@ -13,6 +13,12 @@ import { exportFile, summaryMarkdown, SOURCE_LABEL, type Format } from "./export
 import { extractTerms, summarize } from "./context/summary";
 import { searchContext, type ContextResult } from "./context/search";
 import { Archive } from "./archive";
+import { readSecret, removeSecret, saveSecret, secretStatus } from "./ai/keystore";
+import { PROVIDERS, keyService, modelsFor, providerById, type ModelChoice } from "./ai/providers";
+import { passageFromSelection } from "./research/passage";
+import { searchThis } from "./research/search-this";
+import type { PassageInput, ResearchArtifact } from "./research/types";
+import { putResearch, researchOf } from "./store/db";
 
 type View = { name: "record" } | { name: "library" } | { name: "meeting"; id: string } | { name: "settings" } | { name: "allow-microphone" };
 
@@ -218,7 +224,7 @@ function RecordView({ settings, update, state, onError }: { settings: UserSettin
 
 function SegmentRow({ s, onEdit }: { s: Segment; onEdit?: (id: string, text: string) => void }) {
   return (
-    <div className={`seg ${s.editedAt ? "edited" : ""}`} data-testid="segment" data-start={s.start} data-end={s.end} data-source={s.source}>
+    <div className={`seg ${s.editedAt ? "edited" : ""}`} data-testid="segment" data-segment-id={s.id} data-start={s.start} data-end={s.end} data-source={s.source}>
       <div className="meta"><b>{SOURCE_LABEL[s.source]}</b>{clock(s.start)}</div>
       <div className="text" contentEditable={Boolean(onEdit)} suppressContentEditableWarning spellCheck={Boolean(onEdit)} title={onEdit ? "Click to edit" : undefined}
         onBlur={(e) => { const t = e.currentTarget.textContent ?? ""; if (onEdit && t !== s.text) onEdit(s.id, t); }}>{s.text}</div>
@@ -253,7 +259,9 @@ function MeetingView({ id, settings, instance, onError }: { id: string; settings
   const [segments, setSegments] = useState<Segment[]>([]);
   const [summaries, setSummaries] = useState<Summary[]>([]);
   const [copied, setCopied] = useState<string | null>(null);
-  const reload = useCallback(async () => { setMeeting((await getMeeting(id)) ?? null); setSegments(await segmentsOf(id)); setSummaries(await summariesOf(id)); }, [id]);
+  const [passage, setPassage] = useState<PassageInput | null>(null);
+  const [research, setResearch] = useState<ResearchArtifact[]>([]);
+  const reload = useCallback(async () => { setMeeting((await getMeeting(id)) ?? null); setSegments(await segmentsOf(id)); setSummaries(await summariesOf(id)); setResearch(await researchOf(id)); }, [id]);
   useEffect(() => void reload(), [reload]);
   if (meeting === undefined) return null;
   if (meeting === null) return <section className="card">This transcript no longer exists. <button className="btn" onClick={() => go("#/library")}>Back</button></section>;
@@ -278,12 +286,14 @@ function MeetingView({ id, settings, instance, onError }: { id: string; settings
       </section>
       <section className="card">
         <h2>Transcript</h2>
-        <p className="small muted">What was transcribed. Click a line to correct it; the model's original wording is kept and included in the JSON export.</p>
-        <div className="transcript" data-testid="transcript">
+        <p className="small muted">What was transcribed. Click a line to correct it; the model's original wording is kept and included in the JSON export. Select a passage to research it.</p>
+        <div className="transcript" data-testid="transcript" onMouseUp={() => setPassage(passageFromSelection(getSelection(), meeting, segments))} onKeyUp={() => setPassage(passageFromSelection(getSelection(), meeting, segments))}>
           {segments.map((s) => <SegmentRow key={s.id} s={s} onEdit={(sid, text) => void editSegment(sid, text).then((n) => setSegments((all) => all.map((x) => (x.id === sid ? n : x)))).catch((e) => onError(e.message))} />)}
         </div>
         {!segments.length ? <p className="muted">Nothing was transcribed.</p> : null}
+        {passage ? <PassageActions passage={passage} settings={settings} onDone={(a) => { setResearch((r) => [a, ...r.filter((x) => x.id !== a.id)]); setPassage(null); }} onError={onError} /> : null}
       </section>
+      <ResearchPanel artifacts={research} />
       <ContextPanel meeting={meeting} segments={segments} summaries={summaries} settings={settings} onSaved={reload} onError={onError} onExport={(s) => download(`${meeting.title.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-") || "meeting"}-summary.md`, "text/markdown", summaryMarkdown(s))} onExportWith={() => exp("md", true)} />
       {instance ? <Archive meeting={meeting} segments={segments} summaries={summaries} onError={onError} /> : null}
     </>
@@ -298,7 +308,9 @@ function ContextPanel({ meeting, segments, summaries, settings, onSaved, onError
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   useEffect(() => { setQ(terms.slice(0, 4).map((t) => t.term).join(" ")); }, [terms]);
-  const searchOn = settings.searchEnabled && settings.searchBase && settings.searchKey;
+  const [searchKeySaved, setSearchKeySaved] = useState(false);
+  useEffect(() => { void secretStatus("search").then((st) => setSearchKeySaved(st.saved)); }, []);
+  const searchOn = settings.searchEnabled && settings.searchBase && searchKeySaved;
   const latest = summaries[0];
   return (
     <section className="card" data-testid="context">
@@ -308,7 +320,7 @@ function ContextPanel({ meeting, segments, summaries, settings, onSaved, onError
           <p className="small muted">Search your AppPort Search installation ({settings.searchBase}) for related material. Only the query below is sent.</p>
           <div className="row">
             <input type="text" className="grow" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search query" />
-            <button className="btn" disabled={busy || !q.trim()} onClick={async () => { setBusy(true); try { const r = await searchContext({ baseUrl: settings.searchBase, apiKey: settings.searchKey }, q.trim()); setResults(r.results); setNotice(r.notice); setPicked(new Set()); } catch (e) { onError((e as Error).message); } finally { setBusy(false); } }}>Search</button>
+            <button className="btn" disabled={busy || !q.trim()} onClick={async () => { setBusy(true); try { const r = await searchContext({ baseUrl: settings.searchBase, apiKey: (await readSecret("search")) ?? "" }, q.trim()); setResults(r.results); setNotice(r.notice); setPicked(new Set()); } catch (e) { onError((e as Error).message); } finally { setBusy(false); } }}>Search</button>
           </div>
           {notice ? <p className="small muted">{notice}</p> : null}
           {results ? (
@@ -368,9 +380,10 @@ function SettingsView({ settings, update, onError }: { settings: UserSettings; u
         <p className="small muted">AppPort Search is a search service you run yourself. When on, a meeting's page can search it for related documents and resources; nothing is sent unless you press Search.</p>
         {field("Use AppPort Search", <input type="checkbox" checked={settings.searchEnabled} onChange={(e) => void update({ searchEnabled: e.target.checked })} />)}
         {field("Address", <input type="url" className="grow" placeholder="http://127.0.0.1:8787" value={settings.searchBase} onChange={(e) => void update({ searchBase: e.target.value.trim().replace(/\/+$/, "") })} />)}
-        {field("API key", <input type="password" className="grow" placeholder="app_live_…" value={settings.searchKey} onChange={(e) => void update({ searchKey: e.target.value.trim() })} />)}
-        <p className="small muted">The key is kept in this browser's storage for this app. Use a read-only browser key.</p>
+        <SecretField service="search" label="API key" placeholder="app_live_…" />
+        <p className="small muted">Use a read-only browser key issued for this extension's origin ({location.origin}).</p>
       </section>
+      <ModelSettings settings={settings} update={update} onError={onError} />
       <section className="card">
         <h2>Your data</h2>
         {field("Keep meetings for (days, 0 = until deleted)", <input type="number" min={0} value={settings.retentionDays} onChange={(e) => void update({ retentionDays: Math.max(0, Number(e.target.value) || 0) })} />)}
@@ -390,6 +403,120 @@ function AllowMicrophone() {
       <p>Felt Transcribe asks for your microphone so it can transcribe what you say in a meeting. It is used only while you record, and nothing leaves this browser.</p>
       <button className="btn primary" onClick={async () => { try { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach((t) => t.stop()); setResult("Allowed. You can close this tab and go back to the side panel."); } catch (e) { setResult(`Not allowed (${(e as Error).name}). You can change this in the site settings of the extension.`); } }}>Allow microphone</button>
       {result ? <p data-testid="mic-result">{result}</p> : null}
+    </section>
+  );
+}
+
+/** A key the person enters once. Afterwards only "saved" and its last 4 characters are shown; it can be replaced or removed. */
+function SecretField({ service, label, placeholder, onChange }: { service: string; label: string; placeholder: string; onChange?: (saved: boolean) => void }) {
+  const [status, setStatus] = useState<{ saved: boolean; hint?: string; savedAt?: number } | null>(null);
+  const [value, setValue] = useState("");
+  const [editing, setEditing] = useState(false);
+  const refresh = useCallback(() => { void secretStatus(service).then((st) => { setStatus(st); onChange?.(st.saved); }); }, [service, onChange]);
+  useEffect(() => { refresh(); }, [refresh]);
+  if (!status) return null;
+  return (
+    <div className="row" style={{ marginBottom: 6 }} data-testid={`secret-${service}`}>
+      <span style={{ minWidth: 150 }}>{label}</span>
+      {status.saved && !editing ? (
+        <>
+          <span className="pill">Saved ••••{status.hint}</span>
+          <button className="btn" onClick={() => setEditing(true)}>Replace</button>
+          <button className="btn danger" onClick={() => void removeSecret(service).then(refresh)}>Remove</button>
+        </>
+      ) : (
+        <>
+          <input type="password" className="grow" placeholder={placeholder} value={value} autoComplete="off" onChange={(e) => setValue(e.target.value)} aria-label={label} />
+          <button className="btn primary" disabled={!value.trim()} onClick={() => void saveSecret(service, value).then(() => { setValue(""); setEditing(false); refresh(); })}>Save</button>
+          {editing ? <button className="btn" onClick={() => { setValue(""); setEditing(false); }}>Cancel</button> : null}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** The research agent's model: a provider, the person's key for it (kept in this extension), and one of its models. */
+function ModelSettings({ settings, update, onError }: { settings: UserSettings; update: (p: Partial<UserSettings>) => Promise<void>; onError: (e: string) => void }) {
+  const provider = providerById(settings.modelProvider);
+  const [keySaved, setKeySaved] = useState(false);
+  const [models, setModels] = useState<ModelChoice[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  const load = useCallback(async () => {
+    if (!keySaved) { setModels(null); return; }
+    setLoading(true);
+    try {
+      const list = await modelsFor(provider.id);
+      setModels(list);
+      if (!list.some((m) => m.id === settings.modelId)) await update({ modelId: list.find((m) => m.id === provider.preferred)?.id ?? list[0]?.id ?? "" });
+    } catch (e) { setModels(null); onError(`${provider.label} did not list models for this key: ${(e as Error).message}`); }
+    finally { setLoading(false); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [keySaved, provider.id]);
+  useEffect(() => { void load(); }, [load]);
+  const onKey = useCallback((saved: boolean) => setKeySaved(saved), []);
+  return (
+    <section className="card" data-testid="model-settings">
+      <h2>AI model (optional)</h2>
+      <p className="small muted">Used only when you ask for research about a passage. Transcription, search and export never use it. Your key stays in this extension, encrypted, and is sent only to {provider.origin}.</p>
+      <label className="row" style={{ marginBottom: 6 }}><span style={{ minWidth: 150 }}>Provider</span>
+        <select value={provider.id} onChange={(e) => void update({ modelProvider: e.target.value, modelId: "" })} aria-label="Provider">
+          {PROVIDERS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+        </select>
+      </label>
+      <SecretField service={keyService(provider.id)} label="API key" placeholder={provider.keyHint} onChange={onKey} />
+      <label className="row"><span style={{ minWidth: 150 }}>Model</span>
+        <select value={settings.modelId} disabled={!models?.length} onChange={(e) => void update({ modelId: e.target.value })} aria-label="Model">
+          {!models ? <option value="">{keySaved ? (loading ? "Loading models…" : "No models") : "Save a key to list models"}</option> : models.map((m) => <option key={m.id} value={m.id}>{m.label} ({m.id})</option>)}
+        </select>
+      </label>
+    </section>
+  );
+}
+
+/** The two actions on a selected passage. Same input; different contracts. */
+function PassageActions({ passage, settings, onDone, onError }: { passage: PassageInput; settings: UserSettings; onDone: (a: ResearchArtifact) => void; onError: (e: string) => void }) {
+  const [instructions, setInstructions] = useState("");
+  const [busy, setBusy] = useState(false);
+  const input = { ...passage, ...(instructions.trim() ? { instructions: instructions.trim() } : {}) };
+  return (
+    <div className="generated" style={{ marginTop: 10 }} data-testid="passage-actions">
+      <div className="small"><b>Selected</b> [{clock(passage.start)}–{clock(passage.end)}]: “{passage.text.length > 160 ? passage.text.slice(0, 160) + "…" : passage.text}”</div>
+      <input type="text" className="grow" style={{ width: "100%", margin: "6px 0" }} placeholder="Instructions (optional): “prioritize official documentation”" value={instructions} onChange={(e) => setInstructions(e.target.value)} aria-label="Instructions" />
+      <div className="row">
+        <button className="btn" data-testid="search-this" disabled={busy || !settings.searchEnabled} title={settings.searchEnabled ? "AppPort/Search, no model" : "Turn on AppPort Search in Settings"} onClick={async () => { setBusy(true); try { onDone(await searchThis(input, settings.searchBase)); } catch (e) { onError((e as Error).message); } finally { setBusy(false); } }}>Search this</button>
+        <span className="small muted">Finds sources with AppPort/Search. No model. The transcript is not changed.</span>
+      </div>
+    </div>
+  );
+}
+
+/** Research artifacts about this meeting's passages: each separate from the transcript, saying what made it. */
+function ResearchPanel({ artifacts }: { artifacts: ResearchArtifact[] }) {
+  if (!artifacts.length) return null;
+  return (
+    <section className="card" data-testid="research">
+      <h2>Research</h2>
+      {artifacts.map((a) => (
+        <div key={a.id} className="generated" style={{ marginBottom: 12 }} data-testid={`research-${a.kind}`}>
+          <div className="label">{a.kind === "search" ? `Search this · AppPort/Search (${a.searchBase}) · no model` : `Ask EVE · ${a.model ?? "model"}${a.scripted ? " · scripted run" : ""}`} · {new Date(a.createdAt).toLocaleString()} · {a.status}</div>
+          <div className="small">Passage [{clock(a.input.start)}–{clock(a.input.end)}]: “{a.input.text.length > 200 ? a.input.text.slice(0, 200) + "…" : a.input.text}”{a.input.instructions ? <> · Instructions: “{a.input.instructions}”</> : null}</div>
+          {a.kind === "search" ? (
+            <>
+              <div className="small muted">Query sent: {a.query}</div>
+              {a.error ? <div className="notice error">{a.error}</div> : null}
+              {a.status === "done" && !a.results.length ? <p className="small muted">No results.{a.notice ? ` ${a.notice}` : ""}</p> : null}
+              <ul>{a.results.map((r) => <li key={r.id}>{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{r.title}</a> : r.title} <span className="small muted">{r.type}{r.source === "web" ? " · web (unverified)" : ""} · matched: {r.matchedTerms.join(", ") || "—"}</span>{r.description ? <div className="small">{r.description.replace(/\s+/g, " ").slice(0, 200)}</div> : null}</li>)}</ul>
+            </>
+          ) : (
+            <>
+              {a.answer ? <div style={{ whiteSpace: "pre-wrap" }}>{a.answer}</div> : null}
+              {a.uncertainties ? <div className="small"><b>Uncertain:</b> {a.uncertainties}</div> : null}
+              {a.citations.length ? <ol className="small">{a.citations.map((c) => <li key={c.sourceId}>{c.url ? <a href={c.url} target="_blank" rel="noreferrer">{c.title}</a> : c.title}{c.note ? ` — ${c.note}` : ""}</li>)}</ol> : null}
+              {a.error ? <div className="notice error">{a.error}</div> : null}
+            </>
+          )}
+        </div>
+      ))}
     </section>
   );
 }
