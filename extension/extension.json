@@ -1,5 +1,1 @@
-{
-  "local": true,
-  "permissions": ["tabCapture", "offscreen", "activeTab", "unlimitedStorage"],
-  "wasm": true
-}
+{"local": true, "permissions": ["tabCapture", "offscreen", "activeTab", "unlimitedStorage", "identity"], "wasm": true}

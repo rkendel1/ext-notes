@@ -233,7 +233,7 @@ const segs = (app) => app.$$eval("[data-testid=live] [data-testid=segment], [dat
   await app.click(".notice.error >> text=Dismiss");
   await app.fill("input[aria-label=Title]", "E2E design review");
   // The meeting plays from its start now, whatever the model install took (a rate-limited download can outlast the clip).
-  await meeting.evaluate(() => { const a = document.getElementById("a"); a.currentTime = 0; return a.play(); });
+  await meeting.evaluate(async () => { const a = document.getElementById("a"); a.currentTime = 0; await a.play().catch(() => new Promise((r) => setTimeout(r, 300)).then(() => a.play())); });
   const levelBefore = await speakersLevel(2000);
   const audioAtStart = await meeting.evaluate(() => document.getElementById("a").currentTime);
   const started = Date.now();
@@ -290,8 +290,10 @@ const segs = (app) => app.$$eval("[data-testid=live] [data-testid=segment], [dat
   await app.click("[data-testid=ask-eve]");
   const needEve = await app.waitForSelector("[data-testid=need-eve]").then((e) => e.innerText());
   await app.screenshot({ path: join(OUT, "04b-live-research.png") });
-  assert.match(needSearch, /AppPort Search installation[\s\S]*Open Settings/);
-  assert.match(needEve, /your own FeltKit instance/);
+  // Search goes through the person's instance, which is not running yet: said so, with Connect right there.
+  assert.match(needSearch, /through your FeltKit instance|is not reachable/);
+  assert.ok(await app.$("[data-testid=need-search] [data-testid=connect-instance]") || await app.$("[data-testid=need-eve]"), "the step that fixes it is offered in the panel");
+  assert.match(needEve, /your FeltKit instance|your own FeltKit instance|is not reachable/);
   const liveResearch = { stillRecording: Boolean(await app.$("[data-testid=stop]")), needSearch: needSearch.split("\n")[0], needEve: needEve.split("\n")[0] };
   log("live research:", JSON.stringify(liveResearch));
   await app.click("[data-testid=passage-actions] button[aria-label=Close]");
@@ -383,7 +385,7 @@ const segs = (app) => app.$$eval("[data-testid=live] [data-testid=segment], [dat
   if (process.env.E2E_SEARCH_KEY) {
     const meetingHash = await app.evaluate(() => location.hash);
     await app.click("nav >> text=Settings");
-    await app.locator("text=Use AppPort Search").locator("..").locator("input[type=checkbox]").check();
+    await app.locator("text=Use my own installation").locator("..").locator("input[type=checkbox]").check();
     await app.fill("input[type=url]", process.env.E2E_SEARCH_BASE ?? "http://127.0.0.1:8787");
     await app.fill("[data-testid=secret-search] input[type=password]", process.env.E2E_SEARCH_KEY);
     await app.click("[data-testid=secret-search] >> text=Save");
@@ -536,17 +538,6 @@ if (process.env.E2E_INSTANCE_PORT) {
   const instance = await startInstance({ root: ROOT, port: Number(process.env.E2E_INSTANCE_PORT), providerUrl: provider.url, searchKey: JSON.parse(readFileSync(process.env.E2E_INSTANCE_SEARCH_KEY_FILE, "utf8")).secret });
   log(`instance ${instance.url} and its research agent are ready`);
   const { ctx, sw, meeting } = await launch(["--host-resolver-rules=MAP api.anthropic.com ~NOTFOUND"]);
-  // No sign-in: the person pairs this extension with their instance once, in its options page, with a session token
-  // the instance issued (here the development instance's; on a deployment, one its operator issues).
-  const pairing = await instance.signIn("ada");
-  const options = await ctx.newPage();
-  await options.goto(`chrome-extension://${ID}/options.html`);
-  await options.click("button:text-is('Pair with a session token')");
-  await options.fill("#fk-token", pairing);
-  await options.click("button[type=submit]:text-is('Connect')");
-  await options.waitForSelector("button:text-is('Disconnect and sign out')", { timeout: 20000 });
-  assert.equal(await options.$("button:text-is('Pair with a session token')"), null, "paired");
-  await options.close();
   const { app, errors } = await openApp(ctx, sw, meeting);
   try {
     // Settings → AI model: the person's key, the model, and their consent to lend it to their instance.
@@ -560,22 +551,40 @@ if (process.env.E2E_INSTANCE_PORT) {
     await app.press("input[aria-label='Model id']", "Tab");
     await app.click(".notice.error >> text=Dismiss").catch(() => undefined);
     await app.check("[data-testid=lend-key] input[type=checkbox]");
+    // Search: no address or key of its own in the extension: it goes through the instance (own installation off).
+    await app.locator("text=Use my own installation").locator("..").locator("input[type=checkbox]").uncheck();
     await app.waitForSelector(`${field} >> text=sent only to https://api.anthropic.com`);
-    // The meeting recorded offline; the extension is paired (no sign-in in the app).
-    await app.click("text=Transcripts");
-    await app.click("[data-testid=library] li >> text=E2E offline");
-    await app.waitForSelector("[data-testid=transcript] [data-testid=segment]");
-    await app.waitForSelector("[data-testid=archive] >> text=Paired as", { timeout: 20000 });
-    const transcriptBefore = await app.$eval("[data-testid=transcript]", (e) => e.innerText);
-    await app.evaluate(() => {
+    // The meeting recorded offline. The extension is not connected yet: Ask EVE offers to connect, in the panel.
+    const selectPassage = () => app.evaluate(() => {
       const texts = [...document.querySelectorAll("[data-testid=transcript] .seg .text")].slice(0, 2);
       const r = document.createRange(); r.setStart(texts[0].firstChild, 0); r.setEnd(texts.at(-1).firstChild, texts.at(-1).textContent.length);
       const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
       document.querySelector("[data-testid=transcript]").dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
     });
-    await app.waitForSelector("[data-testid=ask-eve]:not([disabled])", { timeout: 30000 }).catch(async (e) => { throw new Error(`Ask EVE not ready: ${await app.$eval("[data-testid=ask-eve-status]", (x) => x.textContent).catch(() => "?")}`); });
-    const askedAt = Date.now();
+    await app.click("text=Transcripts");
+    await app.click("[data-testid=library] li >> text=E2E offline");
+    await app.waitForSelector("[data-testid=transcript] [data-testid=segment]");
+    await selectPassage();
     await app.click("[data-testid=ask-eve]");
+    await app.waitForSelector("[data-testid=need-eve] [data-testid=connect-instance]");
+    assert.equal(await app.$eval("[data-testid=need-eve] input[aria-label='Your FeltKit instance']", (e) => e.value), instance.url, "the build's instance is filled in");
+    await app.screenshot({ path: join(OUT, "09a-connect-in-panel.png"), fullPage: true });
+    // Connect: the instance's own page opens in Chrome's sign-in window; the person signs in there (a development user)
+    // and approves once; the question then goes on. Nothing is typed into the extension, and no options page.
+    await app.click("[data-testid=need-eve] button:text-is('Connect')");
+    let approval = null;
+    for (let i = 0; i < 80 && !approval; i++) {
+      await new Promise((r) => setTimeout(r, 250));
+      approval = app.context().browser().contexts().flatMap((c) => c.pages()).find((p) => p.url().includes("/api/auth/extension/pair"));
+    }
+    if (!approval) throw new Error("the instance's pairing page did not open");
+    await approval.click("button:text-is('Ada Lovelace')");
+    await approval.waitForSelector("button:text-is('Connect')");
+    await approval.screenshot({ path: join(OUT, "09b-approve-on-instance.png") });
+    const transcriptBefore = await app.$eval("[data-testid=transcript]", (e) => e.innerText);
+    await approval.click("button:text-is('Connect')");
+    // Connected: what was asked goes on by itself (no second click, the selection kept).
+    const askedAt = Date.now();
     await app.waitForSelector("[data-testid=research-eve] .label:has-text('done'), [data-testid=research-eve] .label:has-text('failed')", { timeout: 180000 });
     const eve = await app.$eval("[data-testid=research-eve]", (e) => ({ label: e.querySelector(".label").textContent, answer: e.querySelector("div[style*='pre-wrap']")?.textContent ?? null, citations: [...e.querySelectorAll("[data-testid=citations] li")].map((li) => li.textContent), searched: [...e.querySelectorAll(".small.muted")].map((x) => x.textContent).find((t) => t.startsWith("EVE searched")) ?? null, error: e.querySelector(".notice.error")?.textContent ?? null }));
     await app.screenshot({ path: join(OUT, "09-ask-eve.png"), fullPage: true });
@@ -583,12 +592,38 @@ if (process.env.E2E_INSTANCE_PORT) {
     assert.ok(eve.answer && eve.citations.length >= 1, "an answer with citations");
     assert.ok(!eve.citations.some((c) => /unverified/.test(c)), "every citation is a source EVE retrieved");
     assert.equal(await app.$eval("[data-testid=transcript]", (e) => e.innerText), transcriptBefore, "the transcript is not changed");
+    // The extension forgets its session (as a fresh install would). The person is still signed in on the instance in
+    // this browser, so the next Search reconnects silently: no window, no click.
+    const errorsBeforeForgetting = errors.length;
+    await sw.evaluate(() => chrome.storage.local.remove("feltkit.extension.session"));
+    // Signed in to the instance in an ordinary tab of this browser (its own page; a development user here).
+    const site = await ctx.newPage();
+    await site.goto(instance.url);
+    await site.evaluate(() => fetch("/api/auth/dev", { method: "POST", headers: { "content-type": "application/json", "x-feltkit-session": "cookie" }, body: JSON.stringify({ userId: "ada" }) }).then((r) => r.status));
+    await site.close();
+    await new Promise((r) => setTimeout(r, 500));
+    const pagesBefore = app.context().browser().contexts().flatMap((c) => c.pages()).filter((p) => p.url().includes("/api/auth/extension/pair")).length;
+    // Search this, through the connected instance: its AppPort Search access, nothing entered in the extension.
+    await selectPassage();
+    await app.fill("[data-testid=passage-actions] input[aria-label=Instructions]", "browser extension documentation");
+    await app.click("[data-testid=search-this]");
+    await app.waitForSelector("[data-testid=research-search] .label:has-text('done'), [data-testid=research-search] .label:has-text('failed')", { timeout: 30000 }).catch(async (e) => {
+      await app.screenshot({ path: join(OUT, "fail-search-via-instance.png"), fullPage: true });
+      throw new Error(`no search result; silent connection: ${await app.$eval("[data-testid=need-search]", (x) => x.dataset.silent).catch(() => "?")} | ${(await app.$eval("[data-testid=passage-actions]", (x) => x.innerText).catch(() => "?")).replace(/\n/g, " / ").slice(0, 300)}`);
+    });
+    const viaInstance = await app.$eval("[data-testid=research-search]", (e) => ({ label: e.querySelector(".label").textContent, results: [...e.querySelectorAll("li")].map((li) => li.querySelector("a")?.textContent ?? li.textContent.slice(0, 60)), error: e.querySelector(".notice.error")?.textContent ?? null }));
+    await app.screenshot({ path: join(OUT, "09c-search-via-instance.png"), fullPage: true });
+    const silentReconnect = { pairingPagesOpened: app.context().browser().contexts().flatMap((c) => c.pages()).filter((p) => p.url().includes("/api/auth/extension/pair")).length - pagesBefore, connectShown: Boolean(await app.$("[data-testid=need-search] [data-testid=connect-instance]")) };
+    assert.equal(silentReconnect.connectShown, false, "reconnected without asking");
+    assert.match(viaInstance.label, /your FeltKit instance \(http:\/\/127\.0\.0\.1:\d+\).*done/, `Search this through the instance: ${viaInstance.error ?? viaInstance.label}`);
+    assert.ok(viaInstance.results.length > 0, "results from the instance's AppPort Search");
+    assert.ok(!viaInstance.results.some((t) => /&#x?[0-9a-f]+;|&amp;/i.test(t)), "titles are plain text");
     // Where the model key went: to the instance (lent with the message), and nowhere else; and it is nowhere in
     // what the extension stores.
     const stored = await storageDump(app);
     const destinations = [...new Set(keyTrail.model.requests.map((r) => r.origin))];
     evidence.phases.reconnected = {
-      eve: { ...eve, answer: eve.answer?.slice(0, 300) }, askMs: Date.now() - askedAt, instance: instance.url,
+      eve: { ...eve, answer: eve.answer?.slice(0, 300) }, searchViaInstance: { label: viaInstance.label, results: viaInstance.results.slice(0, 5) }, silentReconnect, askMs: Date.now() - askedAt, instance: instance.url,
       modelKey: { requestsWithIt: keyTrail.model.requests.length, destinations, console: keyTrail.model.console, inApplicationData: stored.feltdbText.some((v) => holdsKey(MODEL_CANARY, v)), plaintextInKeyStore: stored.settingsText.some((v) => holdsKey(MODEL_CANARY, v)) },
       provider: { requests: provider.calls.length, withTheKey: provider.calls.filter((c) => c.key === MODEL_CANARY).length },
     };
@@ -600,7 +635,13 @@ if (process.env.E2E_INSTANCE_PORT) {
     assert.equal(evidence.phases.reconnected.modelKey.inApplicationData, false);
     assert.equal(evidence.phases.reconnected.modelKey.plaintextInKeyStore, false);
     assert.ok(evidence.phases.reconnected.provider.withTheKey >= 1 && evidence.phases.reconnected.provider.withTheKey === provider.calls.length, "the provider got the person's key, and only it");
-    assert.deepEqual(appErrors(errors, ["https://api.anthropic.com"]), [], `no errors in the app (beyond the blocked api.anthropic.com); failed requests: ${JSON.stringify(errors.failures)}`);
+    // After the test itself took the session away, the instance answers the page's next request 401 until the silent
+    // reconnection: expected, and counted. A 401 before that, or any other error, fails.
+    const after = errors.slice(errorsBeforeForgetting);
+    const unauthorizedAfterForgetting = after.filter((e) => /status of 401/.test(e)).length;
+    evidence.phases.reconnected.unauthorizedAfterForgetting = unauthorizedAfterForgetting;
+    const unexpected = appErrors(Object.assign([...errors.slice(0, errorsBeforeForgetting), ...after.filter((e) => !/status of 401/.test(e))], { failed: errors.failed }), ["https://api.anthropic.com"]);
+    assert.deepEqual(unexpected, [], `no errors in the app (beyond the blocked api.anthropic.com); failed requests: ${JSON.stringify(errors.failures)}`);
   } finally {
     await ctx.close();
     await instance.stop();

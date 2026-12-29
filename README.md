@@ -71,14 +71,13 @@ npm run build:extension
 Then load `dist/extension` at `chrome://extensions` (Developer mode → Load unpacked). Open a meeting tab, click the
 extension's toolbar button, install a model in the side panel, and press Start.
 
-To use "Ask EVE" and the archive, the extension needs your instance. Build it for that address:
+To use Search, Ask EVE and the archive, the extension needs your instance. Build it for that address:
 
 ```bash
 npm run build:extension -- --instance https://your-instance.example.com
 ```
 
-Then pair it once, in the extension's options page ("Pair with a session token"), with a session token your instance
-issued. The app itself has no sign-in screen.
+It connects the first time you use one of them (see below). The app itself has no sign-in screen.
 
 To run the application on a FeltKit instance, with its research agent, during development:
 
@@ -91,45 +90,44 @@ development).
 
 ## Try Search and Ask EVE
 
-Both are off until set up. While they aren't, pressing either button says what is missing and opens the step that
-fixes it. You can use them on the **live transcript while you record** (select lines, or press *Research* on a line)
-and on a saved transcript.
+Both run on **your FeltKit instance**, which the extension is built for. Use them on the live transcript while you
+record (select lines, or press *Research* on a line), or on a saved transcript. Nothing is typed into the extension:
+no address, no Search key, no token.
 
-**Search this** needs an AppPort Search installation:
+**Connecting.** The first time you press *Search this* or *Ask EVE about this*:
 
-1. Create a browser key for this extension's origin: `chrome-extension://gdgkfjmhggagkenbkjmnfnkdgkdkjpno`. The ID
-   is fixed by `extension/identity.json`.
-2. In Settings → Context, turn Search on, then enter the installation's address and the key.
+- If you are already signed in to the instance in this browser, the extension connects by itself and the action
+  goes on. No window, no click.
+- Otherwise the panel shows **Connect**. It opens the instance's own page, where you sign in and approve the
+  extension once. Then the action you asked for goes on.
 
-**Ask EVE about this**, with a local instance:
+Only this extension can connect this way: the instance trusts its ID (`extension/identity.json`). You can disconnect
+it from the extension's options page.
 
-1. Run the application with its research agent on a fixed port:
+**Search this** uses the instance's AppPort Search access. Whoever runs the instance gives it a Search key once (its
+`search` credential, `FELTKIT_CREDENTIAL_SEARCH`, with `RESEARCH_SEARCH_URL`). In Settings → Context, *Use my own
+installation* is an optional override for using your own Search installation directly.
 
-   ```bash
-   npx feltkit dev --port 8771
-   ```
+**Ask EVE about this** also needs your model. In Settings → AI model:
 
-   For EVE to search, also set `FELTKIT_CREDENTIAL_SEARCH` to a server key of your Search installation
-   (`RESEARCH_SEARCH_URL` defaults to `http://127.0.0.1:8787` in development).
-2. Build the extension for that instance, then reload it in `chrome://extensions`:
-
-   ```bash
-   npm run build:extension -- --instance http://127.0.0.1:8771
-   ```
-
-3. Issue a pairing token. The instance must be running.
-
-   ```bash
-   npx feltkit session create --id me --role member --type user --label "my extension"
-   ```
-
-   Paste the token in the extension's options page under **Pair with a session token**.
-4. In Settings → AI model:
-   - save your Anthropic key;
-   - choose a model;
-   - tick **Also send this key to http://127.0.0.1:8771**.
+- save your Anthropic key;
+- choose a model;
+- tick **Also send this key to** your instance.
 
 The key is lent to the instance for each session, and never reaches the agent.
+
+**Running a local instance:**
+
+```bash
+npx feltkit dev --port 8771
+```
+
+```bash
+npm run build:extension -- --instance http://127.0.0.1:8771
+```
+
+Then reload the extension in `chrome://extensions`. In development, the instance's sign-in page offers its
+development users.
 
 ## Commands
 
@@ -149,7 +147,7 @@ The `deploy:*` scripts are FeltKit's deployment targets for the instance side (`
 npm test
 ```
 
-That's 23 tests:
+That's 26 tests:
 
 - **The data contract.** The same assertions run on FeltKit's runtime and on the compiled artifact.
 - **Exports**, checked by round trip through independent parsers.
@@ -161,7 +159,7 @@ Proofs that run against real software:
 
 | | What it shows |
 |---|---|
-| `tests/e2e/extension.e2e.mjs` | The built extension in Chromium with real audio through virtual devices, in three phases of one profile: a meeting online; the network gone, the meeting recovered after a browser restart, and a new one recorded with no non-local request; then reconnected, EVE investigates a passage of the offline meeting. It also traces where each key went. Needs PulseAudio and `xvfb-run`; see the file's header for its environment variables. |
+| `tests/e2e/extension.e2e.mjs` | The built extension in Chromium with real audio through virtual devices, in three phases of one profile: a meeting online; the network gone, the meeting recovered after a browser restart, and a new one recorded with no non-local request; then reconnected: the extension connects from the side panel (one approval on the instance's page), EVE investigates a passage of the offline meeting, and, after the extension forgets its session, Search this reconnects silently and searches through the instance. It also traces where each key went. Needs PulseAudio and `xvfb-run`; see the file's header for its environment variables. |
 | `tests/hosts/eve-canary.mjs` | A real `feltkit dev` instance with the real EVE agent, a canary key and a provider that echoes it back. The key reaches the provider and nothing else: no state file (EVE's World included), log, response or agent process. No key lent, or a restart, means the provider is never called. |
 | `tests/hosts/appboundry-host.ts` | The same data contract against AppBoundry's production host, over HTTP. |
 | `tests/probes/cryptokey-on-disk.mjs` | Shows that Chromium writes a non-extractable key's material into the profile on disk (why encryption at rest is not protection against someone who has your profile). |
@@ -177,8 +175,10 @@ Results are kept in `tests/evidence/`, with screenshots.
   the extension. See [docs/CREDENTIALS.md](docs/CREDENTIALS.md). Use a dedicated, spend-limited provider key.
 - "Ask EVE" has been run end to end with a scripted stand-in for the model (in the tests above). It has not been run
   here with a real model: the steps above use your real Anthropic key, which is the first real-model run.
-- On a deployed instance, pairing a person's extension needs a token from a sign-in; FeltKit cannot yet issue one
-  without it (gap EXT-PAIR in FeltKit's docs/EXTENSION-HOSTS.md).
+- Connecting needs a person who can sign in to the instance. Connecting silently needs the instance's sign-in cookie
+  to reach it from the extension: for an instance on another site, a cookie that is `SameSite=Lax` (or stricter) is not
+  sent, and the person approves once in the window instead. Proven here on one origin (`127.0.0.1`), with development
+  users; not yet against a deployed instance with a real sign-in provider.
 - FeltKit is vendored (`vendor/`), built from the `claude/extension-local-host` branch of rkendel1/feltkit, until
   those changes are released.
 

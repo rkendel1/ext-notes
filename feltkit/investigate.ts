@@ -41,7 +41,14 @@ export const searchFor = app.action({
   capability: { name: "research.search", description: "Search AppPort Search for sources, documentation, references and evidence about a question. Returns results with ids, titles, links and descriptions; cite them by id." },
   handler: async (ctx, { q, limit }) => {
     const out = (await ctx.integrations.invoke("search.query", { q, limit: limit ?? 8 })) as { results?: Array<Record<string, unknown>> };
-    const text = (v: unknown) => (typeof v === "string" && v ? v : undefined);
+    // Search returns titles and descriptions HTML-escaped, as the pages had them: plain text here, for the agent and the app.
+    const decode = (t: string) => t.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (m, e: string) => {
+      const k = e.toLowerCase();
+      if (k.startsWith("#x")) return String.fromCodePoint(parseInt(k.slice(2), 16));
+      if (k.startsWith("#")) return String.fromCodePoint(parseInt(k.slice(1), 10));
+      return ({ amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " } as Record<string, string>)[k] ?? m;
+    });
+    const text = (v: unknown) => (typeof v === "string" && v ? decode(v) : undefined);
     return {
       results: (out.results ?? []).slice(0, 20).map((r) => {
         const url = text(r.url), description = text(r.description), source = text(r.source);

@@ -11,6 +11,6 @@ test("the instance's results are shown and kept with where they came from", () =
 });
 
 test("an instance without AppPort Search access says who fixes it", () => {
-  assert.match(explainInstanceError("search.query is not configured: net.fetch: search is declared but this deployment does not grant it.", "https://i.example"), /has no AppPort Search to use yet: its operator sets FELTKIT_CREDENTIAL_SEARCH/);
+  assert.match(explainInstanceError("search.query is not configured: net.fetch: search is declared but this deployment does not grant it.", "https://i.example"), /has no AppPort Search to use yet: whoever runs it gives it a Search key/);
   assert.equal(explainInstanceError("RATE_LIMITED", "https://i.example"), "RATE_LIMITED");
 });

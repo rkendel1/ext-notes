@@ -32,8 +32,8 @@ export function fromInstance(out: { results?: Array<Record<string, unknown>> }, 
 
 /** The instance said it has no Search access: say who can fix it, and how. */
 export function explainInstanceError(message: string, origin: string): string {
-  if (/search(\.query)? is not configured|does not grant it|credential-ref:search|FELTKIT_CREDENTIAL_SEARCH|not reachable at/i.test(message)) {
-    return `Your instance (${origin}) has no AppPort Search to use yet: its operator sets FELTKIT_CREDENTIAL_SEARCH (and RESEARCH_SEARCH_URL) there. Or use your own installation in Settings → Context.`;
+  if (/search(\.query)? is not configured|does not grant it|credential-ref:search|not reachable at/i.test(message)) {
+    return `Your instance (${origin}) has no AppPort Search to use yet: whoever runs it gives it a Search key (its "search" credential; see the README). Or use your own installation in Settings → Context.`;
   }
   return message;
 }
@@ -44,11 +44,11 @@ export async function chooseSearcher(settings: { searchEnabled: boolean; searchB
     const base = settings.searchBase;
     return { ok: true, searcher: { label: base, via: "own", search: (q, limit) => useSecret("search", base, (apiKey) => searchContext({ baseUrl: base, apiKey }, q, limit)) } };
   }
-  if (!instance) return { ok: false, reason: "Search goes through your FeltKit instance: connect one, or use your own AppPort Search in Settings → Context.", fix: "pair" };
+  if (!instance) return { ok: false, reason: "Search goes through your FeltKit instance. Connect it once:", fix: "pair" };
   const origin = new URL(instance.url).origin;
   try {
     const session = await instance.session();
-    if (!session.principal) return { ok: false, reason: `Pair this extension with ${origin} (Options → Pair with a session token) to search through it.`, fix: "pair" };
+    if (!session.principal) return { ok: false, reason: `Search goes through your FeltKit instance (${origin}). Connect it once:`, fix: "pair" };
   } catch {
     return { ok: false, reason: `${origin} is not reachable, so search is not available now. Everything else here works without it.`, fix: "pair" };
   }

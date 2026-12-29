@@ -44,6 +44,8 @@ function nextStep(body, key) {
         found = found.concat((parsed.results ?? parsed.value?.results ?? []).map((x) => ({ id: x.id, title: x.title })));
       } catch { /* not this one */ }
     }
+    // Nothing found yet: search again with broader words, as the agent is told to (at most three searches).
+    if (!found.length && searched.length < 3) return { tool: { name: "research_search", input: { q: ["browser extension", "FeltKit documentation", "AppPort"][searched.length - 1], limit: 5 } } };
     const cited = found.slice(0, 2);
     return {
       tool: {
@@ -56,7 +58,9 @@ function nextStep(body, key) {
       },
     };
   }
-  return { tool: { name: "research_search", input: { q: passageOf(body.messages).split(/\s+/).slice(0, 8).join(" "), limit: 5 } } };
+  // The passage's content words (longer ones; not its fillers), as a first search.
+  const words = passageOf(body.messages).toLowerCase().match(/[a-z][a-z'-]{4,}/g) ?? [];
+  return { tool: { name: "research_search", input: { q: [...new Set(words)].slice(0, 6).join(" ") || "meeting", limit: 5 } } };
 }
 
 export async function startScriptedAnthropic({ key, port = 0 }) {

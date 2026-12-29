@@ -18,6 +18,7 @@ import { FeltKitProvider } from "@feltdb/feltkit/react";
 import type { FeltKitClient } from "./host";
 import { allowDestination, removeSecret, saveSecret, secretStatus, useSecret } from "./ai/keystore";
 import { askEve } from "./research/ask-eve";
+import { ConnectInstance } from "./connect-instance";
 import { PROVIDERS, keyService, modelsFor, providerById, type ModelChoice } from "./ai/providers";
 import { passageFromSegment, passageFromSelection } from "./research/passage";
 import { searchThis } from "./research/search-this";
@@ -312,7 +313,9 @@ function MeetingView({ id, settings, instance, onError }: { id: string; settings
       </section>
       <ResearchPanel artifacts={research} />
       <ContextPanel meeting={meeting} segments={segments} summaries={summaries} settings={settings} instance={instance} onSaved={reload} onError={onError} onExport={(s) => download(`${meeting.title.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-") || "meeting"}-summary.md`, "text/markdown", summaryMarkdown(s))} onExportWith={() => exp("md", true)} />
-      {instance ? <FeltKitProvider client={instance}><Archive meeting={meeting} segments={segments} summaries={summaries} onError={onError} /></FeltKitProvider> : null}
+      {/* Only a connected extension talks to the instance here: unconnected, it offers to connect (no request is made). */}
+      {instance && instance.tokens.get() ? <FeltKitProvider client={instance}><Archive meeting={meeting} segments={segments} summaries={summaries} onError={onError} /></FeltKitProvider> : null}
+      {instance && !instance.tokens.get() ? <section className="card" data-testid="archive"><h2>Archive on your FeltKit instance</h2><ConnectInstance why="Optional. Connect this extension to your instance once to keep copies there." /></section> : null}
     </>
   );
 }
@@ -515,55 +518,84 @@ function ModelSettings({ settings, update, onError, instance }: { settings: User
  * selected: the instance (connected and reachable), the person signed in there, a model chosen, and the key allowed
  * to go to that instance.
  */
-function useEveReadiness(instance: FeltKitClient | null, settings: UserSettings): { ready: boolean; reason: string } {
-  const [state, setState] = useState<{ ready: boolean; reason: string }>({ ready: false, reason: "Checking…" });
+/** Whether Ask EVE can run now, and if not, why; `connect` when the missing step is connecting the extension. */
+async function eveReadiness(instance: FeltKitClient | null, settings: UserSettings): Promise<{ ready: boolean; reason: string; connect?: true }> {
+  if (!instance) return { ready: false, reason: "Ask EVE runs on your FeltKit instance. Connect it once:", connect: true };
+  const origin = new URL(instance.url).origin;
+  try {
+    const session = await instance.session();
+    if (!session.principal) return { ready: false, reason: `Ask EVE runs on your FeltKit instance (${origin}). Connect it once:`, connect: true };
+    if (!settings.modelId) return { ready: false, reason: "Choose a model in Settings → AI model." };
+    const key = await secretStatus(keyService(settings.modelProvider));
+    if (!key.saved) return { ready: false, reason: "Save your model key in Settings → AI model." };
+    if (!(key.also ?? []).includes(origin)) return { ready: false, reason: `Allow your model key to be lent to ${origin} (Settings → AI model).` };
+    const status = await instance.agent("research").status();
+    if (status.state !== "ready") return { ready: false, reason: `The instance's research agent is ${status.state}.` };
+  } catch {
+    return { ready: false, reason: `${origin} is not reachable. Everything else here works without it.`, connect: true };
+  }
+  return { ready: true, reason: `EVE on ${origin} investigates with your model (${settings.modelId}), lent for this session.` };
+}
+
+function useEveReadiness(instance: FeltKitClient | null, settings: UserSettings): { ready: boolean; reason: string; connect?: true } {
+  const [state, setState] = useState<{ ready: boolean; reason: string; connect?: true }>({ ready: false, reason: "Checking…" });
   useEffect(() => {
     let live = true;
-    void (async () => {
-      const set = (ready: boolean, reason: string) => { if (live) setState({ ready, reason }); };
-      if (!instance) return set(false, "Connect a FeltKit instance that runs the research agent (Settings).");
-      if (!settings.modelId) return set(false, "Choose a model in Settings → AI model.");
-      const key = await secretStatus(keyService(settings.modelProvider));
-      if (!key.saved) return set(false, "Save your model key in Settings → AI model.");
-      if (!(key.also ?? []).includes(new URL(instance.url).origin)) return set(false, `Allow your model key to be lent to ${new URL(instance.url).origin} (Settings → AI model).`);
-      try {
-        const session = await instance.session();
-        if (!session.principal) return set(false, `Pair this extension with ${new URL(instance.url).origin} (Options → Pair with a session token).`);
-        const status = await instance.agent("research").status();
-        if (status.state !== "ready") return set(false, `The instance's research agent is ${status.state}.`);
-      } catch {
-        return set(false, `${new URL(instance.url).origin} is not reachable. Everything else here works without it.`);
-      }
-      set(true, `EVE on ${new URL(instance.url).origin} investigates with your model (${settings.modelId}), lent for this session.`);
-    })();
+    void eveReadiness(instance, settings).then((r) => { if (live) setState(r); });
     return () => { live = false; };
   }, [instance, settings.modelId, settings.modelProvider]);
   return state;
+}
+
+/**
+ * Connect the extension to its instance with no window and no click, when the instance already knows the person in
+ * this browser (FeltKit's silent extension pairing). False when it cannot: then the person connects once (ConnectInstance).
+ */
+/** Why the last silent connection did not happen (for diagnosis; shown only as a data attribute). */
+let lastSilentFailure = "";
+async function connectSilently(instance: FeltKitClient | null): Promise<boolean> {
+  if (!isExtension || !instance) return false;
+  try {
+    const { pairWithInstance } = await import("@feltdb/feltkit/extension/connect");
+    const paired = await pairWithInstance((globalThis as { chrome?: unknown }).chrome as never, { instance: instance.url, expectedApplication: "felt-transcribe", silent: true });
+    // The client takes the session now, not when the storage event reaches it (which can come after the next call).
+    instance.setToken(paired.token);
+    lastSilentFailure = "";
+    return true;
+  } catch (e) {
+    lastSilentFailure = (e as Error).message;
+    return false;
+  }
 }
 
 function PassageActions({ passage, settings, instance, onDone, onError, onClose }: { passage: PassageInput; settings: UserSettings; instance: FeltKitClient | null; onDone: (a: ResearchArtifact) => void; onError: (e: string) => void; onClose?: () => void }) {
   const [instructions, setInstructions] = useState("");
   const [busy, setBusy] = useState<"search" | "eve" | null>(null);
   // What is missing for an action, when it was asked for: said plainly, with the step that fixes it.
-  const [need, setNeed] = useState<{ action: "search" | "eve"; text: string; fix: { label: string; run: () => void } } | null>(null);
+  const [need, setNeed] = useState<{ action: "search" | "eve"; text: string; fix?: { label: string; run: () => void }; connect?: true } | null>(null);
   const eve = useEveReadiness(instance, settings);
   const input = { ...passage, ...(instructions.trim() ? { instructions: instructions.trim() } : {}) };
   const search = async () => {
     setBusy("search");
     try {
-      const choice = await chooseSearcher(settings, instance);
-      if (!choice.ok) return setNeed({ action: "search", text: choice.reason, fix: choice.fix === "pair" ? { label: instance ? "Pair" : "Connect an instance", run: openExtensionOptions } : { label: "Open Settings", run: () => go("#/settings") } });
+      let choice = await chooseSearcher(settings, instance);
+      // Not connected yet: connect silently if the instance already knows you here, and go on with the search.
+      if (!choice.ok && choice.fix === "pair" && (await connectSilently(instance))) choice = await chooseSearcher(settings, instance);
+      if (!choice.ok) return setNeed(choice.fix === "pair" ? { action: "search", text: choice.reason, connect: true } : { action: "search", text: choice.reason, fix: { label: "Open Settings", run: () => go("#/settings") } });
       setNeed(null);
       onDone(await searchThis(input, choice.searcher));
     } catch (e) { onError((e as Error).message); } finally { setBusy(null); }
   };
   const ask = async () => {
-    if (!eve.ready) {
-      const connect = !instance || /not reachable|Pair this extension|Connect a FeltKit/.test(eve.reason);
-      return setNeed({ action: "eve", text: `Ask EVE runs on your own FeltKit instance, with your model. ${eve.reason}`, fix: connect ? { label: instance ? "Open the extension's options (pair)" : "Connect an instance", run: openExtensionOptions } : { label: "Open Settings", run: () => go("#/settings") } });
-    }
-    setNeed(null); setBusy("eve");
-    try { onDone(await askEve(instance!, input, settings)); } catch (e) { onError((e as Error).message); } finally { setBusy(null); }
+    setBusy("eve");
+    try {
+      let now = await eveReadiness(instance, settings);
+      // Not connected yet: connect silently if the instance already knows you here, and go on with the question.
+      if (!now.ready && now.connect && (await connectSilently(instance))) now = await eveReadiness(instance, settings);
+      if (!now.ready) return setNeed(now.connect ? { action: "eve", text: now.reason, connect: true } : { action: "eve", text: now.reason, fix: { label: "Open Settings", run: () => go("#/settings") } });
+      setNeed(null);
+      onDone(await askEve(instance!, input, settings));
+    } catch (e) { onError((e as Error).message); } finally { setBusy(null); }
   };
   return (
     <div className="generated" style={{ marginTop: 10 }} data-testid="passage-actions">
@@ -577,7 +609,7 @@ function PassageActions({ passage, settings, instance, onDone, onError, onClose 
         <button className="btn" data-testid="ask-eve" disabled={busy !== null} title={eve.reason} onClick={() => void ask()}>{busy === "eve" ? "EVE is investigating…" : "Ask EVE about this"}</button>
         <span className="small muted" data-testid="ask-eve-status">{eve.ready ? eve.reason : "Investigates with your model, on your FeltKit instance."}</span>
       </div>
-      {need ? <div className="need small" data-testid={`need-${need.action}`}>{need.text} <button className="btn" onClick={need.fix.run}>{need.fix.label}</button></div> : null}
+      {need ? <div className="need small" data-testid={`need-${need.action}`} data-silent={lastSilentFailure}>{need.connect ? <ConnectInstance why={need.text} onConnected={(token) => { instance?.setToken(token); void (need.action === "eve" ? ask() : search()); }} /> : <>{need.text} {need.fix ? <button className="btn" onClick={need.fix.run}>{need.fix.label}</button> : null}</>}</div> : null}
       <p className="small muted" style={{ marginBottom: 0 }}>Neither changes the transcript; results are kept beside it.</p>
     </div>
   );

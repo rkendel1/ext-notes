@@ -1,17 +1,17 @@
 {
-  "when": "2026-12-29T15:53:01.991Z",
+  "when": "2026-12-29T17:44:03.064Z",
   "extensionId": "gdgkfjmhggagkenbkjmnfnkdgkdkjpno",
   "phases": {
     "online": {
       "ownPageRefusal": "The active tab is one of Felt Transcribe's own pages. Switch to your meeting's tab, then press Start. Dismiss",
       "liveResearch": {
         "stillRecording": true,
-        "needSearch": "Search this needs an AppPort Search installation: turn it on in Settings → Context, with its address and a key for this extension. Open Settings",
-        "needEve": "Ask EVE runs on your own FeltKit instance, with your model. Choose a model in Settings → AI model. Open Settings"
+        "needSearch": "http://127.0.0.1:8771 is not reachable, so search is not available now. Everything else here works without it.",
+        "needEve": "http://127.0.0.1:8771 is not reachable. Everything else here works without it."
       },
       "searchThis": {
-        "label": "Search this · AppPort/Search (http://127.0.0.1:8787) · no model · 12/29/2026, 3:54:45 PM · done",
-        "query": "Query sent: now edited browser extension documentation",
+        "label": "Search this · AppPort/Search (http://127.0.0.1:8787) · no model · 12/29/2026, 5:45:44 PM · done",
+        "query": "Query sent: now i'm sure size issue because most powered chiplay batteries those quite bulky didn't wanted else shrink down edited browser extension documentation",
         "results": [
           {
             "title": "Browser extensions as a FeltKit host",
@@ -22,8 +22,20 @@
             "href": "http://127.0.0.1:8790/INVOCATIONS.html"
           },
           {
+            "title": "Dependency policy",
+            "href": "http://127.0.0.1:8790/DEPENDENCY-POLICY.html"
+          },
+          {
             "title": "Running a model in Studio's browser",
             "href": "http://127.0.0.1:8790/BROWSER-INFERENCE.html"
+          },
+          {
+            "title": "External applications",
+            "href": "http://127.0.0.1:8790/EXTERNAL-APPLICATIONS.html"
+          },
+          {
+            "title": "From a local app to production",
+            "href": "http://127.0.0.1:8790/PATH-TO-PRODUCTION.html"
           },
           {
             "title": "Migration: credential audience",
@@ -34,89 +46,85 @@
             "href": "http://127.0.0.1:8790/AGENT-CAPABILITY-INFRASTRUCTURE.html"
           },
           {
-            "title": "Post-quantum signatures (ML-DSA-65)",
-            "href": "http://127.0.0.1:8790/POST-QUANTUM-SIGNATURES.html"
+            "title": "Sign in with GitHub and Google, with nothing to register",
+            "href": "http://127.0.0.1:8790/SIGN-IN-BROKER.html"
           },
           {
-            "title": "External integration architecture",
-            "href": "http://127.0.0.1:8790/EXTERNAL-INTEGRATION-ARCHITECTURE.html"
-          },
-          {
-            "title": "Using Boundry from other applications: audit and plan (2026-12-22)",
-            "href": "http://127.0.0.1:8790/EXTERNAL-REACH-AUDIT-2026-12-22.html"
+            "title": "OAuth 2.0 credentials for integrations",
+            "href": "http://127.0.0.1:8790/OAUTH-CREDENTIALS.html"
           }
         ]
       },
       "engineWhileRecording": {
-        "vadMsPerAudioS": 12,
-        "decodeMsPerAudioS": 435,
+        "vadMsPerAudioS": 11,
+        "decodeMsPerAudioS": 442,
         "finalsQueued": 0,
         "partialsSkipped": 7,
         "arrivedS": {
-          "tab": 38,
-          "mic": 38
+          "mic": 38.1,
+          "tab": 38.1
         }
       },
-      "lagWhileRecordingS": 20.96,
-      "speakersDbfsBeforeCapture": -49.5,
-      "speakersDbfsWhileCaptured": -40.9,
-      "installMs": 4377,
+      "lagWhileRecordingS": 0,
+      "speakersDbfsBeforeCapture": -49.3,
+      "speakersDbfsWhileCaptured": -40.4,
+      "installMs": 3856,
       "installAttempts": [
         "installed"
       ],
       "modelCache": [
         "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/config.json",
-        "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/tokenizer_config.json?__transformersjs_cache_version=1",
         "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/generation_config.json",
+        "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/tokenizer_config.json?__transformersjs_cache_version=1",
         "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/preprocessor_config.json",
         "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/tokenizer.json",
         "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/onnx/encoder_model_quantized.onnx",
         "https://huggingface.co/onnx-community/moonshine-tiny-ONNX/resolve/main/onnx/decoder_model_merged_quantized.onnx"
       ],
-      "startToRecordingMs": 2921,
-      "firstPartialMs": 1332,
-      "firstFinalMs": 1838,
-      "segmentsBeforeClose": 4,
+      "startToRecordingMs": 2892,
+      "firstPartialMs": 1329,
+      "firstFinalMs": 2338,
+      "segmentsBeforeClose": 3,
       "segmentsAfterReopen": 5,
       "badgeWhileClosed": "REC",
-      "audioPlayedS": 88.02542199999999,
-      "stopMs": 125,
+      "audioPlayedS": 88.035731,
+      "stopMs": 140,
       "tabSegments": 11,
-      "micSegments": 12,
+      "micSegments": 11,
       "tabWer": {
-        "wer": 0.4793650793650794,
-        "errors": 151,
+        "wer": 0.4507936507936508,
+        "errors": 142,
         "refWords": 315,
-        "hypWords": 276
+        "hypWords": 264
       },
       "attribution": {
-        "tabWerVsTabClip": 0.479,
-        "tabWerVsMicClip": 1.024,
-        "micWerVsMicClip": 0.622,
-        "micWerVsTabClip": 0.943
+        "tabWerVsTabClip": 0.451,
+        "tabWerVsMicClip": 0.984,
+        "micWerVsMicClip": 0.52,
+        "micWerVsTabClip": 0.933
       },
       "captureNotices": [],
       "offscreenDocumentsAfterStop": 0,
       "badgeAfterStop": "",
-      "vttCuesParsedByChromium": 57,
-      "summaryLabel": "Generated 12/29/2026, 3:54:44 PM · extractive-v1: sentences quoted from the transcript, terms counted in it, sources you selected. Not part of the transcript.",
+      "vttCuesParsedByChromium": 52,
+      "summaryLabel": "Generated 12/29/2026, 5:45:44 PM · extractive-v1: sentences quoted from the transcript, terms counted in it, sources you selected. Not part of the transcript.",
       "sampleTab": [
-        "I'm just gonna do it, I mean.",
-        "I mean, I guess maybe we could have that as another thing of like well, if you get speak, Currigation, that someone talks a lot in a certain topic, and then if you, I don't know, click on that topic, you'll get.",
-        "Everything that's in that topic. Yeah, I mean, that's still the level of further, I mean, we're not even there yet, you know, it's true. There's a pop of the studio characterization yet. We have to first define what happens when you click on a user. With the speaker characterization of the first before we cross on the other end, we can certainly have a bigger picture. So should we try to do a right-click when you're then?"
+        "I wish you'd do it, haven't you?",
+        "I mean, I guess maybe we could have that as another thing of like well, if you get speak, Cartesian, that someone talks a lot in a certain topic, and then if you, I don't know, click on that topic, he'll get.",
+        "I don't think that's in that topic. Yeah, I mean, that's still the level of further, I mean, we're not even there yet, you know, you don't know. Do you know, pop up the speaker character station yet? We have to first define what happens when you click on a user. With that, the speaker characterisation first before we cross on the other end, which is certainly our biggest. So should we try to do a right-click when you're then?"
       ],
       "sampleMic": [
-        "Now, on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on on",
-        "Look at the size issue because most of them have powered by triple A batteries but those can be quite bulky so I didn't know if you wanted to look at something else so we could shrink down the size"
+        "Now, I'm not sure what to size issue because most of them have powered by chiplay batteries, but those can be quite bulky. So I didn't know if you wanted to look at something else. So we could shrink down the size.",
+        "I'm not a contraction. I'm not an interjector, ask a question. I'm not appropriate. You think we should play Bash? She's a small other character. I'm no no. If you look at, if you look at most remote controls, they're quite chunky and that's because of the size of the batteries. They have to be."
       ]
     },
     "offline": {
-      "requestsToTheStoppedInstance": 3,
+      "requestsToTheStoppedInstance": 0,
       "otherFailedRequests": [],
       "recovered": {
         "title": "E2E design review",
-        "segmentsBefore": 23,
-        "segmentsAfterRestart": 23,
+        "segmentsBefore": 22,
+        "segmentsAfterRestart": 22,
         "editKept": true
       },
       "storage": {
@@ -133,7 +141,7 @@
           "meetings": 1,
           "preferences": 1,
           "research": 1,
-          "segments": 23,
+          "segments": 22,
           "summaries": 1
         },
         "legacyStores": {
@@ -151,7 +159,7 @@
         "wrappingKey": "CryptoKey extractable=false",
         "plaintextFound": false,
         "inApplicationData": false,
-        "feltdbRowsScanned": 47,
+        "feltdbRowsScanned": 46,
         "repointed": {
           "to": "http://127.0.0.1:9",
           "refusal": "This key was saved for http://127.0.0.1:8787; it is not sent to http://127.0.0.1:9. Save the key again for the new address. Dismiss",
@@ -174,7 +182,7 @@
       "requestsByTheBrowserItself": [
         "POST accounts.google.com",
         "GET www.google.com",
-        "GET 127.0.0.1:44883",
+        "GET 127.0.0.1:34153",
         "POST accounts.google.com",
         "GET example.org",
         "POST accounts.google.com",
@@ -183,23 +191,37 @@
       ],
       "nonLocalRequestsSeenByPlaywright": [],
       "sample": [
-        "I'm not sure what to look at the size issue because most of them have powered by triple A batteries. Those can be quite bulky. So I didn't know if you wanted to look at something else. So it could shrink down the size of",
-        "Yeah, yeah, I think we should do it, I mean.",
-        "I mean, I guess maybe we could have that as another thing of like, well, if you get to speak a character, you know that someone talks a lot in a certain topic, and then if you, I don't know, click on that topic, you'll get."
+        "But what we want to look at the size issue, because most of them have powered by triple A batteries, but those can be quite bulky. So I didn't know if you wanted to look at something else so could shrink down the size of",
+        "I think we should do it. I mean, yeah.",
+        "I mean, I guess maybe we could have that as another thing of like well, if you get speak, Cartesian, that someone talks a lot in a certain topic, and then if you, I don't know, click on that topic, you'll get."
       ]
     },
     "reconnected": {
       "eve": {
-        "label": "Ask EVE · anthropic/claude-opus-5-6 · 12/29/2026, 3:55:46 PM · done",
-        "answer": "Scripted provider (no real model): the passage \"I'm not sure what to look at the size issue because most of them have powered by\" is about what these sources describe. See FeltKit product audit and Graphs: running it.",
+        "label": "Ask EVE · anthropic/claude-opus-5-6 · 12/29/2026, 5:46:45 PM · done",
+        "answer": "Scripted provider (no real model): the passage \"But what we want to look at the size issue, because most of them have powered by\" is about what these sources describe. See Dependency policy and From a local app to production.",
         "citations": [
-          "FeltKit product audit — returned by research_search",
-          "Graphs: running it — returned by research_search"
+          "Dependency policy — returned by research_search",
+          "From a local app to production — returned by research_search"
         ],
-        "searched": "EVE searched: “I'm not sure what to look at the” · on http://127.0.0.1:8771 · session wrun_01MB187JG0Q26HSY60G905MH2R",
+        "searched": "EVE searched: “issue because powered triple batteries those” · on http://127.0.0.1:8771 · session wrun_01MB1EJS65GFC77XR6SWHDT89Q",
         "error": null
       },
-      "askMs": 954,
+      "searchViaInstance": {
+        "label": "Search this · AppPort/Search (your FeltKit instance (http://127.0.0.1:8771)) · no model · 12/29/2026, 5:46:47 PM · done",
+        "results": [
+          "Browser extensions as a FeltKit host",
+          "Surfaces and invocations",
+          "Dependency policy",
+          "Running a model in Studio's browser",
+          "External applications"
+        ]
+      },
+      "silentReconnect": {
+        "pairingPagesOpened": 0,
+        "connectShown": false
+      },
+      "askMs": 2355,
       "instance": "http://127.0.0.1:8771",
       "modelKey": {
         "requestsWithIt": 4,
@@ -215,8 +237,9 @@
         "requests": 3,
         "withTheKey": 3
       },
+      "unauthorizedAfterForgetting": 0,
       "instanceScan": {
-        "files": 41,
+        "files": 358,
         "holdingTheKey": 0,
         "logHoldsTheKey": false
       }
