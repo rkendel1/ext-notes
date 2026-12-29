@@ -1,0 +1,84 @@
+{
+  "when": "2026-12-29T04:01:22.582Z",
+  "extensionId": "gdgkfjmhggagkenbkjmnfnkdgkdkjpno",
+  "phases": {
+    "online": {
+      "engineWhileRecording": {
+        "vadMsPerAudioS": 10,
+        "decodeMsPerAudioS": 379,
+        "finalsQueued": 0,
+        "partialsSkipped": 7,
+        "arrivedS": {
+          "tab": 38.1,
+          "mic": 38.1
+        }
+      },
+      "lagWhileRecordingS": 0,
+      "speakersDbfsBeforeCapture": -46.9,
+      "speakersDbfsWhileCaptured": -42,
+      "installMs": 3893,
+      "installAttempts": [
+        "installed"
+      ],
+      "modelHosts": [
+        "127.0.0.1:41625"
+      ],
+      "startToRecordingMs": 2356,
+      "firstPartialMs": 809,
+      "firstFinalMs": 2317,
+      "segmentsBeforeClose": 3,
+      "segmentsAfterReopen": 6,
+      "badgeWhileClosed": "REC",
+      "audioPlayedS": 83.376137,
+      "stopMs": 841,
+      "tabSegments": 10,
+      "micSegments": 11,
+      "tabWer": {
+        "wer": 0.5111111111111111,
+        "errors": 161,
+        "refWords": 315,
+        "hypWords": 247
+      },
+      "attribution": {
+        "tabWerVsTabClip": 0.511,
+        "tabWerVsMicClip": 0.972,
+        "micWerVsMicClip": 0.508,
+        "micWerVsTabClip": 0.917
+      },
+      "captureNotices": [],
+      "offscreenDocumentsAfterStop": 0,
+      "badgeAfterStop": "",
+      "vttCuesParsedByChromium": 53,
+      "summaryLabel": "Generated 12/29/2026, 4:02:59 AM · extractive-v1: sentences quoted from the transcript, terms counted in it, sources you selected. Not part of the transcript.",
+      "sampleTab": [
+        "That is another thing of like well, if you get speak, Currig station, that someone talks a lot in a certain topic, and then if you, I don't know, click on that topic, he'll get.",
+        "Everything that's in that topic. Yeah, I mean, that's still another level further. I mean, we're not even there yet, you know, you're talking about the pop of the speaker characterization yet. We have to first define what happens when you click on a user. With the speaker characterization first, before we cross on the other, yeah, we're just starting out being it. So should we try to do a right click when you're in?",
+        "Yeah, I might wind up touches from the mean."
+      ],
+      "sampleMic": [
+        "Now all of them.",
+        "Um, but not we. We. We. like we could. Most of them howd by triple A batteries, but those can be quite bulky. So I, I didn't know if you wanted to look at something else. Um, so we could shrink down the size."
+      ]
+    },
+    "offline": {
+      "offlineFetch": "refused: page.goto: net::ERR_NAME_NOT_RESOLVED at https://example.org/",
+      "segments": 7,
+      "tabSegments": 4,
+      "library": [
+        "E2E offline",
+        "E2E design review"
+      ],
+      "externalHostsInNetLog": [
+        "accounts.google.com",
+        "www.google.com",
+        "google.com"
+      ],
+      "nonLocalRequestsSeenByPlaywright": [],
+      "sample": [
+        "I'm not whether we want to look at the size issue because most of how I triple A batteries, but those can be quite bulky. So I didn't know if you wanted to look at something else. So it could shrink down the size.",
+        "Yeah, yeah, I think we should do it. I mean, yeah.",
+        "I mean, I guess maybe we could have that as another thing of like, well, if you get to speak a character, you know that someone talks a lot in a certain topic, and then if you, I don't know, click on that topic, you'll get."
+      ]
+    }
+  }
+}

@@ -1,0 +1,138 @@
+{
+ "source": "edinburghcstr/ami ami-ihm-test-1.parquet mode=mix ES2004b 300.0-390.0s",
+ "speakers": [
+  "FEE013",
+  "FEE016",
+  "MEE014",
+  "MEO015"
+ ],
+ "segments": [
+  {
+   "begin": 2.489990234375,
+   "end": 3.8699951171875,
+   "speaker": "MEE014",
+   "text": "NOW OUR ONE"
+  },
+  {
+   "begin": 3.8699951171875,
+   "end": 21.730010986328125,
+   "speaker": "MEE014",
+   "text": "I'M I'M NOT SURE WHETHER WE WANT TO LOOK AT THE SIZE ISSUE BECAUSE MOST OF THEM ARE POWERED BY TRIPLE A. BATTERIES BUT THOSE CAN BE QUITE BULKY SO I D I DIDN'T KNOW IF YOU WANTED TO LOOK AT SOMETHING ELSE UM SO WE COULD SHRINK DOWN THE SIZE OF THE CONTROL"
+  },
+  {
+   "begin": 19.1400146484375,
+   "end": 19.70001220703125,
+   "speaker": "FEE016",
+   "text": "MM-HMM"
+  },
+  {
+   "begin": 19.70001220703125,
+   "end": 23.019989013671875,
+   "speaker": "FEE016",
+   "text": "COULD I CAN I INTERJECT TO ASK A QUESTION THERE IS THAT APPROPRIATE"
+  },
+  {
+   "begin": 21.510009765625,
+   "end": 21.970001220703125,
+   "speaker": "FEE013",
+   "text": "MM-HMM"
+  },
+  {
+   "begin": 21.730010986328125,
+   "end": 22.220001220703125,
+   "speaker": "MEE014",
+   "text": "YEAH SURE"
+  },
+  {
+   "begin": 23.019989013671875,
+   "end": 26.75,
+   "speaker": "FEE016",
+   "text": "YOU'RE SAYING THE TRIPLE A. BATTERIES ARE SMALL OR THE SURROUNDING IT"
+  },
+  {
+   "begin": 25.579986572265625,
+   "end": 26.170013427734375,
+   "speaker": "MEE014",
+   "text": "UM NO NO"
+  },
+  {
+   "begin": 26.170013427734375,
+   "end": 32.529998779296875,
+   "speaker": "MEE014",
+   "text": "IF YOU IF YOU LOOK AT IF YOU LOOK AT MOST REMOTE CONTROLS THEY'RE QUITE THEY'RE QUITE CHUNKY AND THAT'S BECAUSE OF THE SIZE OF THE BATTERIES"
+  },
+  {
+   "begin": 30.579986572265625,
+   "end": 30.959991455078125,
+   "speaker": "FEE016",
+   "text": "MM-HMM"
+  },
+  {
+   "begin": 32.529998779296875,
+   "end": 37.69000244140625,
+   "speaker": "MEE014",
+   "text": "THEY HAVE TO BE OBVIOUSLY THIS CERTAIN SIZE TO FIT THOSE BATTERIES IN"
+  },
+  {
+   "begin": 35.95001220703125,
+   "end": 38.760009765625,
+   "speaker": "FEE016",
+   "text": "RIGHT THE TRIPLE A. S ARE THE SMALLEST YOU CAN GET ARE THEY NOT RIGHT"
+  },
+  {
+   "begin": 37.69000244140625,
+   "end": 47.540008544921875,
+   "speaker": "MEE014",
+   "text": "YEAH THE THE WELL YOU CAN YOU CAN GET THE SORT OF CIRCULAR ROUND ONES BUT I'M JUST WONDERING ABOUT POWER CONSUMPTION AND HOW MUCH YOU NEED TO SEND THE DATA ACROSS"
+  },
+  {
+   "begin": 38.279998779296875,
+   "end": 38.730010986328125,
+   "speaker": "FEE013",
+   "text": "THEY ARE"
+  },
+  {
+   "begin": 38.54998779296875,
+   "end": 38.75,
+   "speaker": "MEO015",
+   "text": "OKAY"
+  },
+  {
+   "begin": 41.57000732421875,
+   "end": 42.55999755859375,
+   "speaker": "FEE016",
+   "text": "OH I SEE"
+  },
+  {
+   "begin": 45.510009765625,
+   "end": 45.899993896484375,
+   "speaker": "FEE016",
+   "text": "OKAY"
+  },
+  {
+   "begin": 47.540008544921875,
+   "end": 54.6099853515625,
+   "speaker": "MEE014",
+   "text": "UM AND D WHICH LEADS SORT OF ONTO THE NEXT POINT ABOUT 'EM BEING SMALL AND EASY TO CARRY ROUND"
+  },
+  {
+   "begin": 54.6099853515625,
+   "end": 60.32000732421875,
+   "speaker": "MEE014",
+   "text": "UM NOW THE ONES AT THE MOMENT ARE SMALL BUT I WAS JUST WONDERING IF WE COULD LOOK AT SOMETHING A BIT SMALLER"
+  },
+  {
+   "begin": 61.19000244140625,
+   "end": 68.79998779296875,
+   "speaker": "MEE014",
+   "text": "NOW THE MAIN COMPONENTS I CAME UP WITH UM WERE OBVIOUSLY THE POWER SOURCE FOR THE BATTERIES 'CAUSE OTHERWISE IT'S NOT GONNA WORK"
+  },
+  {
+   "begin": 68.79998779296875,
+   "end": 73.33999633789062,
+   "speaker": "MEE014",
+   "text": "UH AS I SAID ABOUT THE W WHICH BATTERIES WE WERE GONNA CHOOSE"
+  }
+ ],
+ "license": "AMI Meeting Corpus, CC BY 4.0 (https://groups.inf.ed.ac.uk/ami/corpus/license.shtml), via huggingface.co/datasets/edinburghcstr/ami"
+}

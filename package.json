@@ -1,0 +1,50 @@
+{
+  "name": "felt-transcribe",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "feltkit dev",
+    "build": "feltkit build",
+    "build:web": "feltkit build web",
+    "build:extension": "feltkit target:browser-extension",
+    "build:appboundry": "feltkit build --target appboundry",
+    "start": "feltkit start",
+    "test": "feltkit test",
+    "inspect": "feltkit inspect",
+    "deploy": "feltkit deploy",
+    "deploy:appboundry": "feltkit deploy --target appboundry",
+    "deploy:appboundry-self-hosted": "feltkit deploy --target appboundry-self-hosted",
+    "deploy:container": "feltkit deploy --target container",
+    "deploy:hosted": "feltkit deploy --target hosted",
+    "deploy:self-hosted": "feltkit deploy --target self-hosted",
+    "deploy:vercel": "feltkit deploy --target vercel",
+    "deploy:cloudflare": "feltkit deploy --target cloudflare",
+    "deploy:fly": "feltkit deploy --target fly",
+    "typecheck": "tsc --noEmit",
+    "predev": "node scripts/copy-runtime.mjs",
+    "prebuild": "node scripts/copy-runtime.mjs",
+    "prebuild:extension": "node scripts/copy-runtime.mjs"
+  },
+  "dependencies": {
+    "@appport/search": "^0.1.0",
+    "@feltdb/feltkit": "file:vendor/feltdb-feltkit-0.6.15-local-host.tgz",
+    "@huggingface/transformers": "^4.4.0",
+    "@ricky0123/vad-web": "^0.0.31",
+    "idb": "^8.0.3",
+    "onnxruntime-web": "^1.31.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "playwright-core": "^1.63.0",
+    "subtitle": "^4.2.2",
+    "typescript": "7.0.2",
+    "vite": "8.3.8"
+  },
+  "description": "Local-first meeting transcription: a FeltKit application that runs in Chrome's side panel and transcribes in the browser."
+}
